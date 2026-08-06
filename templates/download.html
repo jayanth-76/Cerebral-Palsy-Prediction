@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CP-Detect AI | Download</title>
+<link rel="stylesheet" href="/static/css/main.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+.dl-row{display:flex;align-items:center;gap:14px;padding:12px 14px;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;margin-bottom:9px;transition:all 0.15s;}
+.dl-row:hover{border-color:var(--primary);background:var(--primary-glow);}
+.dl-icon{width:38px;height:38px;background:var(--primary-glow);border:1px solid var(--border);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+</style>
+</head>
+<body>
+<div class="app-layout">
+  {% set active='download' %}{% include '_nav.html' %}
+  <div class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;"><button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+        <div class="topbar-title">Download <span>Reports</span></div></div>
+      <div class="topbar-actions">
+        <button onclick="downloadAll()" class="btn btn-primary btn-sm">⬇ Download All PDF</button>
+        <button onclick="downloadCSV()" class="btn btn-outline btn-sm">📊 Export CSV</button>
+      </div>
+    </div>
+    <div class="page-body fade-in">
+      <div class="grid-2">
+        <div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px;"><span>📄</span> Individual Reports</div>
+            {% if history %}
+            {% for r in history %}
+            <div class="dl-row">
+              <div class="dl-icon">{% if r.risk_level=='High' %}🔴{% elif r.risk_level=='Moderate' %}🟡{% else %}🟢{% endif %}</div>
+              <div style="flex:1;">
+                <div style="font-weight:600;font-size:13px;color:var(--text);">{{ r.infant_id }}</div>
+                <div style="font-size:11px;color:var(--text-dim);">{{ r.date }} · Age: {{ r.age }}mo · Score: {{ r.risk_score or 0 }}</div>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button onclick="downloadSingle('{{ r.infant_id }}','{{ r.age }}','{{ r.date }}','{{ r.cp_type.split('(')[0].strip() if r.cp_type else '' }}','{{ r.risk_level or 'Low' }}','{{ r.doctor or '' }}',{{ r.risk_score or 0 }})" class="btn btn-outline btn-sm">PDF</button>
+                {% if r.id %}<a href="/suggestions/{{ r.id }}" class="btn btn-ghost btn-sm">View</a>{% endif %}
+              </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div style="text-align:center;padding:48px;color:var(--text-dim);">
+              <div style="font-size:40px;margin-bottom:10px;">📭</div>
+              <div>No reports yet.</div>
+              <a href="/upload-page" class="btn btn-primary btn-sm" style="margin-top:12px;">+ Start Analysis</a>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-title" style="margin-bottom:14px;"><span>📦</span> Bulk Export</div>
+            <div class="dl-row" style="cursor:pointer;" onclick="downloadAll()">
+              <div class="dl-icon">📑</div>
+              <div style="flex:1;"><div style="font-weight:600;font-size:13px;">All Reports — PDF</div><div style="font-size:11px;color:var(--text-dim);">{{ history|length }} records in one file</div></div>
+              <span class="badge badge-info">PDF</span>
+            </div>
+            <div class="dl-row" style="cursor:pointer;" onclick="downloadCSV()">
+              <div class="dl-icon">📊</div>
+              <div style="flex:1;"><div style="font-weight:600;font-size:13px;">Data Export — CSV</div><div style="font-size:11px;color:var(--text-dim);">Spreadsheet-compatible format</div></div>
+              <span class="badge badge-info">CSV</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:12px;"><span>📋</span> Report Includes</div>
+            {% for item in ['Patient details (ID, Age, Date)','Risk level & risk score (0–100)','CP type prediction with confidence','Random Forest + QDA + LDA results','AI explanation (XAI reasons)','Doctor notes & recommendations','Clinical disclaimer'] %}
+            <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-sub);margin-bottom:7px;">
+              <span style="color:var(--green);font-size:11px;">✓</span>{{ item }}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+var history={{ history|tojson }};
+function downloadSingle(id,age,date,cptype,risk,doctor,score){
+  const {jsPDF}=window.jspdf; const doc=new jsPDF(); const W=doc.internal.pageSize.getWidth();
+  doc.setFillColor(250,243,224); doc.rect(0,0,W,38,'F');
+  doc.setTextColor(0,123,255); doc.setFontSize(18); doc.setFont('helvetica','bold'); doc.text('CP-DETECT AI',14,18);
+  doc.setTextColor(74,85,104); doc.setFontSize(9); doc.setFont('helvetica','normal'); doc.text('Early Prediction of Infant Cerebral Palsy',14,26); doc.text('Generated: '+new Date().toLocaleDateString(),W-14,26,{align:'right'});
+  doc.setTextColor(26,26,46); doc.setFontSize(13); doc.setFont('helvetica','bold'); doc.text('Clinical Analysis Report',14,48);
+  doc.setDrawColor(0,123,255); doc.setLineWidth(0.4); doc.line(14,51,W-14,51);
+  var fields=[['Infant ID',id],['Age',age+' months'],['Date',date],['Doctor',doctor||'—']];
+  fields.forEach(function([l,v],i){var x=14+(i%2)*95,y=60+Math.floor(i/2)*14;
+    doc.setFillColor(245,237,211);doc.rect(x,y-5,88,11,'F');
+    doc.setTextColor(100,116,139);doc.setFontSize(7);doc.text(l,x+3,y);
+    doc.setTextColor(26,26,46);doc.setFontSize(10);doc.setFont('helvetica','bold');doc.text(v,x+3,y+5);doc.setFont('helvetica','normal');});
+  var rc=risk==='High'?[220,38,38]:risk==='Moderate'?[217,119,6]:[5,150,105];
+  doc.setFillColor(rc[0],rc[1],rc[2]);doc.setOpacity(0.08);doc.rect(14,90,W-28,20,'F');doc.setOpacity(1);
+  doc.setDrawColor(rc[0],rc[1],rc[2]);doc.rect(14,90,W-28,20,'S');
+  doc.setTextColor(rc[0],rc[1],rc[2]);doc.setFontSize(12);doc.setFont('helvetica','bold');
+  doc.text(risk+' Risk  |  '+cptype+'  |  Score: '+score+'/100',18,103);
+  doc.setTextColor(74,85,104);doc.setFontSize(7);doc.setFont('helvetica','normal');doc.text('⚠ Early screening tool only. Verify with Pediatric Neurologist.',14,120);
+  doc.save('CP_Report_'+id+'_'+date+'.pdf');
+}
+function downloadAll(){
+  const {jsPDF}=window.jspdf; const doc=new jsPDF(); const W=doc.internal.pageSize.getWidth();
+  doc.setFillColor(250,243,224);doc.rect(0,0,W,38,'F');
+  doc.setTextColor(0,123,255);doc.setFontSize(18);doc.setFont('helvetica','bold');doc.text('CP-DETECT AI — ALL RECORDS',14,22);
+  doc.setTextColor(74,85,104);doc.setFontSize(9);doc.setFont('helvetica','normal');doc.text('Generated: '+new Date().toLocaleDateString()+'   Total: '+history.length+' records',14,30);
+  var y=50;
+  doc.setFontSize(8);doc.setTextColor(100,116,139);
+  ['ID','Age','Date','Risk','Score','CP Type'].forEach(function(h,i){doc.text(h,[14,42,60,84,108,130][i],y);});
+  doc.setDrawColor(0,123,255);doc.line(14,y+3,W-14,y+3);y+=10;
+  history.forEach(function(r){
+    if(y>270){doc.addPage();y=20;}
+    var c=r.risk_level==='High'?[220,38,38]:r.risk_level==='Moderate'?[217,119,6]:[5,150,105];
+    doc.setFillColor(c[0],c[1],c[2]);doc.circle(16,y-1,2,'F');
+    doc.setTextColor(26,26,46);doc.setFontSize(9);doc.setFont('helvetica','normal');
+    doc.text(String(r.infant_id),20,y);doc.text(String(r.age)+'mo',42,y);doc.text(String(r.date),60,y);
+    doc.setTextColor(c[0],c[1],c[2]);doc.text(String(r.risk_level||'—'),84,y);
+    doc.setTextColor(26,26,46);doc.text(String(r.risk_score||0),108,y);
+    var ct=String(r.cp_type||'').split('(')[0].trim();doc.text(ct.length>22?ct.substring(0,20)+'...':ct,130,y);
+    doc.setDrawColor(230,235,240);doc.line(14,y+3,W-14,y+3);y+=10;
+  });
+  doc.save('CP_All_Records_'+new Date().toISOString().slice(0,10)+'.pdf');
+}
+function downloadCSV(){
+  var csv='Infant ID,Age,Date,Time,Risk Level,Risk Score,CP Type,Doctor\n';
+  history.forEach(function(r){csv+='"'+r.infant_id+'","'+r.age+'","'+r.date+'","'+(r.time||'')+'","'+(r.risk_level||'')+'","'+(r.risk_score||0)+'","'+(r.cp_type||'').split('(')[0].trim()+'","'+(r.doctor||'')+'"\n';});
+  var blob=new Blob([csv],{type:'text/csv'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='CP_Data_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+}
+</script>
+</body></html>

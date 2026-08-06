@@ -1,0 +1,35 @@
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+<nav class="sidenav" id="sidenav">
+  <div class="sidenav-logo">
+    <div class="logo-icon">🩺</div>
+    <div><div class="logo-text">CP-DETECT</div><div class="logo-sub">Cerebral Palsy AI</div></div>
+  </div>
+  <div class="sidenav-nav">
+    <div class="nav-label">Main</div>
+    <a href="/home"        class="nav-link {% if active=='home' %}active{% endif %}"><span class="nav-icon">🏠</span> Home</a>
+    <a href="/upload-page" class="nav-link {% if active=='upload' %}active{% endif %}"><span class="nav-icon">📤</span> Upload & Analyze</a>
+    <a href="/search"      class="nav-link {% if active=='search' %}active{% endif %}"><span class="nav-icon">🔍</span> Search</a>
+    <div class="nav-label">Records</div>
+    <a href="/history"        class="nav-link {% if active=='history' %}active{% endif %}"><span class="nav-icon">📜</span> History</a>
+    <a href="/model-analysis" class="nav-link {% if active=='model_analysis' %}active{% endif %}"><span class="nav-icon">🔬</span> Model Analysis</a>
+    <a href="/graphs"         class="nav-link {% if active=='graphs' %}active{% endif %}"><span class="nav-icon">📊</span> Graphs</a>
+    <a href="/download"       class="nav-link {% if active=='download' %}active{% endif %}"><span class="nav-icon">⬇️</span> Download</a>
+    <div class="nav-label">Support</div>
+    <a href="/help"   class="nav-link {% if active=='help' %}active{% endif %}"><span class="nav-icon">❓</span> Help</a>
+    <a href="/logout" class="nav-link"><span class="nav-icon">🚪</span> Logout</a>
+  </div>
+  <div class="sidenav-footer">
+    <div class="user-card">
+      <div class="user-avatar">{{ (user_name or 'U')[0] }}</div>
+      <div class="user-info">
+        <div class="user-name">{{ user_name or 'User' }}</div>
+        <div class="user-role">{{ user_role or '' }}</div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<script>
+function toggleSidebar(){document.getElementById('sidenav').classList.toggle('open');document.getElementById('overlay').classList.toggle('active');}
+function closeSidebar(){document.getElementById('sidenav').classList.remove('open');document.getElementById('overlay').classList.remove('active');}
+</script>

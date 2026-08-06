@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CP-Detect AI | Doctor Suggestions</title>
+<link rel="stylesheet" href="/static/css/main.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+.sug-box{padding:16px;border-radius:10px;border:1.5px solid;margin-bottom:14px;}
+.sug-box.high{background:var(--red-bg);border-color:var(--red-border);}
+.sug-box.moderate{background:var(--yellow-bg);border-color:var(--yellow-border);}
+.sug-box.low{background:var(--green-bg);border-color:var(--green-border);}
+.sug-title{font-weight:700;font-size:14px;margin-bottom:10px;}
+.sug-box.high .sug-title{color:var(--red);}
+.sug-box.moderate .sug-title{color:var(--yellow);}
+.sug-box.low .sug-title{color:var(--green);}
+.sug-item{display:flex;gap:9px;margin-bottom:9px;font-size:13px;color:var(--text-sub);}
+.sug-item::before{content:'→';color:var(--primary);font-weight:700;flex-shrink:0;}
+.info-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border2);font-size:13px;}
+.info-row:last-child{border:none;}
+@media print{.sidenav,.topbar,.topbar-actions,.bottom-nav{display:none!important;}.main-content{margin-left:0!important;}}
+</style>
+</head>
+<body>
+<div class="app-layout">
+  {% set active='history' %}{% include '_nav.html' %}
+  <div class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;"><button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+        <div class="topbar-title">Doctor <span>Suggestions</span></div></div>
+      <div class="topbar-actions">
+        <a href="/history" class="btn btn-ghost btn-sm">← History</a>
+        <button onclick="genPDF()" class="btn btn-outline btn-sm">📄 PDF</button>
+        <button onclick="window.print()" class="btn btn-primary btn-sm">🖨 Print</button>
+      </div>
+    </div>
+    <div class="page-body fade-in">
+      {% if record %}
+      {% set rl = record.risk_level or 'Low' %}
+
+      <!-- Patient Summary -->
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-title" style="margin-bottom:14px;"><span>👶</span> Patient Summary</div>
+        <div class="grid-4" style="margin-bottom:14px;">
+          {% for lbl,val in [('Infant ID',record.infant_id),('Age',record.age~' months'),('Date',record.date),('Time',record.time or '—')] %}
+          <div style="background:var(--surface2);border:1px solid var(--border2);border-radius:9px;padding:12px;">
+            <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-bottom:4px;">{{ lbl }}</div>
+            <div style="font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--primary);">{{ val }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="grid-2">
+          <div>
+            <div class="info-row"><span style="color:var(--text-sub);">Risk Level</span><span class="badge badge-{{ rl.lower() }}">{{ rl }}</span></div>
+            <div class="info-row"><span style="color:var(--text-sub);">Risk Score</span>
+              <span style="font-family:var(--font-display);font-weight:700;font-size:16px;color:{% if rl=='High' %}var(--red){% elif rl=='Moderate' %}var(--yellow){% else %}var(--green){% endif %};">{{ record.risk_score or 0 }}/100</span></div>
+            <div class="info-row"><span style="color:var(--text-sub);">CP Type</span><span style="font-weight:600;color:var(--text);">{{ record.cp_type.split('(')[0].strip() if record.cp_type else '—' }}</span></div>
+            <div class="info-row"><span style="color:var(--text-sub);">Attending Doctor</span><span style="font-weight:600;">{{ record.doctor or user_name }}</span></div>
+          </div>
+          <div style="padding:14px;background:var(--surface2);border-radius:10px;border:1px solid var(--border2);">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-dim);margin-bottom:8px;">Clinical Observation</div>
+            <p style="font-size:12.5px;color:var(--text-sub);line-height:1.7;">
+              {% if rl == 'High' %}Infant {{ record.infant_id }} (age: {{ record.age }} months) presented with significant postural asymmetry. AI analysis detected abnormal joint angles and body symmetry deviations consistent with {{ record.cp_type.split('(')[0].strip() if record.cp_type else 'CP Risk' }}. Immediate neurological evaluation is strongly recommended.
+              {% elif rl == 'Moderate' %}Infant {{ record.infant_id }} (age: {{ record.age }} months) showed moderate deviations in postural alignment. Some biomechanical parameters fell outside normal ranges. Close monitoring and follow-up assessment are advised.
+              {% else %}Infant {{ record.infant_id }} (age: {{ record.age }} months) demonstrated posture and joint angles within normal developmental ranges. No significant asymmetry or CP risk indicators detected. Routine developmental monitoring is recommended.{% endif %}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recommendations -->
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-title" style="margin-bottom:14px;"><span>💊</span> Medical Recommendations</div>
+        <div class="sug-box {{ rl.lower() }}">
+          <div class="sug-title">{% if rl=='High' %}🔴 High Risk — Immediate Action Required{% elif rl=='Moderate' %}🟡 Moderate Risk — Monitor Closely{% else %}🟢 Low Risk — Normal Development{% endif %}</div>
+          {% if rl=='High' %}
+          <div class="sug-item">Immediate referral to Pediatric Neurologist for comprehensive evaluation</div>
+          <div class="sug-item">Initiate early physiotherapy program targeting motor skill development</div>
+          <div class="sug-item">Schedule MRI brain scan and EEG for structural and functional assessment</div>
+          <div class="sug-item">Occupational therapy assessment for functional skills and adaptive needs</div>
+          <div class="sug-item">Enroll in Early Intervention Program immediately</div>
+          <div class="sug-item">Follow-up with specialist within 2–4 weeks</div>
+          {% elif rl=='Moderate' %}
+          <div class="sug-item">Schedule follow-up assessment within 4–6 weeks</div>
+          <div class="sug-item">Monitor motor milestone development with developmental checklist</div>
+          <div class="sug-item">Consider referral to developmental physiotherapy for preventative evaluation</div>
+          <div class="sug-item">Repeat AI analysis with multiple high-quality images for higher confidence</div>
+          <div class="sug-item">Inform parents of findings and educate on warning signs</div>
+          {% else %}
+          <div class="sug-item">Continue routine developmental monitoring at scheduled pediatric visits</div>
+          <div class="sug-item">Encourage tummy time and age-appropriate motor activities</div>
+          <div class="sug-item">Maintain regular pediatric check-ups per standard schedule</div>
+          <div class="sug-item">Re-screen at 6-month intervals as part of routine care</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Precautions -->
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-title" style="margin-bottom:14px;"><span>⚠️</span> Precautions & Guidelines</div>
+        <div class="grid-2">
+          <div>
+            <div style="font-size:11px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">Positioning</div>
+            {% for t in ['Maintain proper head and neck alignment during feeding','Use supportive positioning devices as recommended','Vary position regularly (supine, prone, side-lying)','Avoid prolonged asymmetric positioning'] %}
+            <div style="display:flex;gap:8px;margin-bottom:8px;font-size:13px;color:var(--text-sub);"><span style="color:var(--primary);flex-shrink:0;">•</span>{{ t }}</div>
+            {% endfor %}
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">Growth Monitoring</div>
+            {% for t in ['Track head circumference and growth charts regularly','Monitor feeding patterns and nutritional intake','Document motor milestone achievements monthly','Note any changes in muscle tone or movement'] %}
+            <div style="display:flex;gap:8px;margin-bottom:8px;font-size:13px;color:var(--text-sub);"><span style="color:var(--primary);flex-shrink:0;">•</span>{{ t }}</div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Doctor Notes -->
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-title" style="margin-bottom:12px;"><span>📝</span> Doctor Notes</div>
+        {% if record.doctor_note %}
+        <div style="padding:12px 14px;background:var(--surface2);border-radius:8px;border:1px solid var(--border2);font-size:13px;color:var(--text-sub);margin-bottom:10px;">{{ record.doctor_note }}</div>
+        {% endif %}
+        <textarea class="note-area" id="noteArea" placeholder="Add clinical observations or recommendations...">{{ record.doctor_note or '' }}</textarea>
+        <button onclick="saveNote('{{ record.id }}')" class="btn btn-primary btn-sm" style="margin-top:8px;">💾 Save Note</button>
+        <span id="noteSaved" style="display:none;color:var(--green);font-size:12px;margin-left:10px;">✓ Saved</span>
+      </div>
+
+      <!-- Disclaimer -->
+      <div style="padding:14px 18px;background:var(--yellow-bg);border:1.5px solid var(--yellow-border);border-radius:10px;font-size:12.5px;color:var(--text-sub);line-height:1.7;">
+        ⚠️ <strong style="color:var(--yellow);">Important Disclaimer:</strong> This report is generated by an AI-based early screening system and is intended to assist clinical decision-making only. It is NOT a definitive medical diagnosis. All findings must be interpreted and verified by a qualified Pediatric Neurologist before any clinical actions are taken.
+      </div>
+      {% else %}
+      <div style="text-align:center;padding:60px;color:var(--text-dim);">
+        <div style="font-size:44px;margin-bottom:10px;">📋</div><div>Record not found.</div>
+        <a href="/history" class="btn btn-primary" style="margin-top:14px;">← Back to History</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+<script>
+function saveNote(rid){
+  var note=document.getElementById('noteArea').value;
+  fetch('/save-note/'+rid,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'note='+encodeURIComponent(note)})
+  .then(r=>r.json()).then(()=>{var s=document.getElementById('noteSaved');s.style.display='inline';setTimeout(()=>s.style.display='none',2000);});
+}
+function genPDF(){
+  const {jsPDF}=window.jspdf; const doc=new jsPDF(); const W=doc.internal.pageSize.getWidth();
+  doc.setFillColor(250,243,224); doc.rect(0,0,W,38,'F');
+  doc.setTextColor(0,123,255); doc.setFontSize(18); doc.setFont('helvetica','bold'); doc.text('CP-DETECT AI',14,18);
+  doc.setTextColor(74,85,104); doc.setFontSize(9); doc.setFont('helvetica','normal');
+  doc.text('Doctor Suggestions Report',14,26); doc.text('Generated: '+new Date().toLocaleDateString(),W-14,26,{align:'right'});
+  {% if record %}
+  doc.setTextColor(26,26,46); doc.setFontSize(13); doc.setFont('helvetica','bold'); doc.text('Patient: {{ record.infant_id }}',14,48);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(74,85,104);
+  doc.text('Age: {{ record.age }} months   Date: {{ record.date }}   Doctor: {{ record.doctor or user_name }}',14,56);
+  var rc='{{ rl }}'==='High'?[220,38,38]:'{{ rl }}'==='Moderate'?[217,119,6]:[5,150,105];
+  doc.setFillColor(rc[0],rc[1],rc[2]); doc.setOpacity(0.08); doc.rect(14,62,W-28,18,'F'); doc.setOpacity(1);
+  doc.setDrawColor(rc[0],rc[1],rc[2]); doc.rect(14,62,W-28,18,'S');
+  doc.setTextColor(rc[0],rc[1],rc[2]); doc.setFontSize(11); doc.setFont('helvetica','bold');
+  doc.text('{{ rl }} Risk  |  Score: {{ record.risk_score or 0 }}/100  |  {{ record.cp_type.split("(")[0].strip() if record.cp_type else "" }}',18,73);
+  doc.setTextColor(74,85,104); doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.text('⚠ Early screening tool only. Consult Pediatric Neurologist for final diagnosis.',14,92);
+  {% endif %}
+  doc.save('CP_Doctor_Report_{{ record.infant_id if record else "report" }}.pdf');
+}
+</script>
+</body></html>

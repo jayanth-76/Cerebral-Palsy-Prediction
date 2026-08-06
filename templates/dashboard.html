@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CP-Detect AI | Home</title>
+<link rel="stylesheet" href="/static/css/main.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+.cp-type-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;}
+.cp-type{background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:13px;}
+.cp-type-name{font-weight:700;font-size:13px;color:var(--primary);margin-bottom:4px;}
+.cp-type-desc{font-size:12px;color:var(--text-sub);line-height:1.5;}
+.activity-item{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--surface2);border-radius:9px;margin-bottom:8px;}
+.adot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.adot.High{background:var(--red);box-shadow:0 0 5px var(--red);}
+.adot.Moderate{background:var(--yellow);box-shadow:0 0 5px var(--yellow);}
+.adot.Low{background:var(--green);box-shadow:0 0 5px var(--green);}
+.qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.qa{background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:14px;cursor:pointer;text-decoration:none;transition:all 0.18s;display:block;}
+.qa:hover{border-color:var(--primary);background:var(--primary-glow);transform:translateY(-1px);}
+.qa-icon{font-size:24px;margin-bottom:8px;}
+.qa-title{font-weight:700;font-size:13px;color:var(--text);}
+.qa-sub{font-size:11px;color:var(--text-sub);margin-top:2px;}
+</style>
+</head>
+<body>
+<div class="app-layout">
+  {% set active='home' %}
+  {% include '_nav.html' %}
+  <div class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+        <div class="topbar-title">Home <span>Dashboard</span></div>
+      </div>
+      <div class="topbar-actions">
+        <a href="/upload-page" class="btn btn-primary btn-sm">+ New Analysis</a>
+      </div>
+    </div>
+    <div class="page-body fade-in">
+      <div class="stat-grid">
+        <div class="stat-card total"><div class="stat-icon">👶</div><div class="stat-num">{{ stats.total }}</div><div class="stat-label">Total Analysed</div></div>
+        <div class="stat-card high"><div class="stat-icon">🔴</div><div class="stat-num">{{ stats.high }}</div><div class="stat-label">High Risk</div></div>
+        <div class="stat-card moderate"><div class="stat-icon">🟡</div><div class="stat-num">{{ stats.moderate }}</div><div class="stat-label">Moderate Risk</div></div>
+        <div class="stat-card normal"><div class="stat-icon">🟢</div><div class="stat-num">{{ stats.normal }}</div><div class="stat-label">Normal</div></div>
+      </div>
+      <div class="grid-2" style="gap:18px;">
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px;"><span>🧠</span> About Cerebral Palsy</div>
+            <p style="font-size:13px;color:var(--text-sub);line-height:1.7;margin-bottom:12px;">Cerebral Palsy (CP) is the most common motor disability in childhood, affecting 1 in 500 live births. It results from abnormal brain development or injury, causing movement, posture, and coordination difficulties. Early detection (0–12 months) is critical for effective intervention.</p>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;">
+              {% for n,l,c in [('1 in 500','live births','var(--primary)'),('17M+','people globally','var(--red)'),('500K+','new cases/yr','var(--yellow)')] %}
+              <div style="text-align:center;padding:10px 14px;background:var(--surface2);border-radius:9px;border:1px solid var(--border2);">
+                <div style="font-family:var(--font-display);font-size:20px;font-weight:700;color:{{ c }};">{{ n }}</div>
+                <div style="font-size:10px;color:var(--text-dim);">{{ l }}</div>
+              </div>
+              {% endfor %}
+            </div>
+            <div class="cp-type-grid">
+              {% for name,desc,c in [('Spastic CP','Most common (80%). Muscle stiffness, awkward movements. Hemiplegia / Diplegia subtypes.','var(--primary)'),('Athetoid CP','Involuntary slow movements. Muscle tone fluctuates.','var(--yellow)'),('Ataxic CP','Balance/coordination issues. Unsteady gait.','var(--green)'),('Mixed CP','Combination of two or more CP types.','var(--red)')] %}
+              <div class="cp-type"><div class="cp-type-name" style="color:{{ c }};">{{ name }}</div><div class="cp-type-desc">{{ desc }}</div></div>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px;"><span>📊</span> Risk Distribution</div>
+            <div style="position:relative;height:200px;"><canvas id="pieChart"></canvas></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px;"><span>⚡</span> Quick Actions</div>
+            <div class="qa-grid">
+              <a href="/upload-page" class="qa"><div class="qa-icon">📤</div><div class="qa-title">New Analysis</div><div class="qa-sub">Upload infant image</div></a>
+              <a href="/search" class="qa"><div class="qa-icon">🔍</div><div class="qa-title">Search</div><div class="qa-sub">Find by Infant ID</div></a>
+              <a href="/model-analysis" class="qa"><div class="qa-icon">🔬</div><div class="qa-title">Model Analysis</div><div class="qa-sub">View ML details</div></a>
+              <a href="/download" class="qa"><div class="qa-icon">⬇️</div><div class="qa-title">Download</div><div class="qa-sub">Export reports</div></a>
+            </div>
+          </div>
+          <div class="card" style="flex:1;">
+            <div class="card-header"><div class="card-title"><span>🕐</span> Recent Activity</div><a href="/history" class="btn btn-ghost btn-sm">View All</a></div>
+            <div id="activityFeed">
+              <div style="text-align:center;padding:30px;color:var(--text-dim);font-size:13px;">
+                <div style="font-size:30px;margin-bottom:8px;">📋</div>No analyses yet.
+                <br><a href="/upload-page" class="btn btn-primary btn-sm" style="margin-top:10px;">Start First Analysis</a>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:12px;"><span>🤖</span> AI Models Status</div>
+            {% for name,acc,col in [('Random Forest (Primary)','97.4%','var(--green)'),('QDA Classifier','94.5%','var(--primary)'),('LDA Classifier','86.5%','var(--yellow)')] %}
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 11px;background:var(--surface2);border-radius:8px;margin-bottom:6px;">
+              <span style="font-size:13px;color:var(--text-sub);">{{ name }}</span>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-family:var(--font-display);font-weight:700;color:{{ col }};font-size:14px;">{{ acc }}</span>
+                <span class="badge badge-low" style="font-size:9px;">Active</span>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+fetch('/api/history').then(r=>r.json()).then(data=>{
+  if(!data||!data.length) return;
+  document.getElementById('activityFeed').innerHTML=data.slice(0,6).map(r=>{
+    const cl=r.risk_level==='High'?'High':r.risk_level==='Moderate'?'Moderate':'Low';
+    return `<div class="activity-item"><div class="adot ${cl}"></div>
+      <div style="flex:1;"><div style="font-size:13px;font-weight:600;">${r.infant_id}</div>
+      <div style="font-size:11px;color:var(--text-dim);">${r.cp_type?.split('(')[0]?.trim()||''}</div></div>
+      <div style="text-align:right;"><span class="badge badge-${cl.toLowerCase()}">${cl}</span>
+      <div style="font-size:10px;color:var(--text-dim);margin-top:2px;">${r.date}</div></div></div>`;
+  }).join('');
+});
+fetch('/api/stats').then(r=>r.json()).then(s=>{
+  var d=[s.high||0,s.moderate||0,s.normal||0];
+  var has=d.some(v=>v>0);
+  new Chart(document.getElementById('pieChart').getContext('2d'),{
+    type:'doughnut',
+    data:{labels:['High Risk','Moderate','Normal'],datasets:[{
+      data:has?d:[1,1,1],
+      backgroundColor:['rgba(220,38,38,0.8)','rgba(217,119,6,0.8)','rgba(5,150,105,0.8)'],
+      borderColor:['rgba(220,38,38,0.15)','rgba(217,119,6,0.15)','rgba(5,150,105,0.15)'],borderWidth:1
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{
+      legend:{position:'right',labels:{color:'#4a5568',font:{size:11},boxWidth:11,padding:12}},
+      tooltip:{callbacks:{label:function(ctx){if(!has)return ctx.label+': No data';var t=d.reduce((a,b)=>a+b,0);return ctx.label+': '+ctx.parsed+' ('+Math.round(ctx.parsed/t*100)+'%)'}}}
+    }}
+  });
+});
+</script>
+</body></html>

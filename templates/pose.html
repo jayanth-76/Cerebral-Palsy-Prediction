@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CP-Detect AI | Results</title>
+<link rel="stylesheet" href="/static/css/main.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+.risk-banner{border-radius:14px;padding:22px 26px;display:flex;align-items:center;gap:20px;margin-bottom:22px;border:1.5px solid;}
+.risk-banner.High{background:var(--red-bg);border-color:var(--red-border);}
+.risk-banner.Moderate{background:var(--yellow-bg);border-color:var(--yellow-border);}
+.risk-banner.Low{background:var(--green-bg);border-color:var(--green-border);}
+.risk-banner.High .risk-title{color:var(--red);}
+.risk-banner.Moderate .risk-title{color:var(--yellow);}
+.risk-banner.Low .risk-title{color:var(--green);}
+.risk-title{font-family:var(--font-display);font-size:24px;font-weight:700;margin-bottom:3px;}
+.risk-sub{font-size:12px;color:var(--text-sub);}
+.patient-strip{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
+.pf{background:var(--surface);border:1px solid var(--border2);border-radius:9px;padding:10px 14px;flex:1;min-width:90px;box-shadow:var(--shadow);}
+.pf-l{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-bottom:2px;}
+.pf-v{font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--primary);}
+.baby-img{width:100%;max-height:300px;object-fit:contain;border-radius:10px;background:var(--surface2);}
+.img-placeholder{height:220px;background:var(--surface2);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-direction:column;color:var(--text-dim);}
+.cta-btn{display:flex;align-items:center;gap:8px;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600;font-size:13px;transition:all 0.15s;border:none;cursor:pointer;font-family:var(--font);}
+.cta-btn.primary{background:var(--primary);color:#fff;}
+.cta-btn.primary:hover{background:var(--primary-dark);box-shadow:0 4px 12px rgba(0,123,255,0.3);}
+.cta-btn.outline{background:var(--surface);color:var(--primary);border:1.5px solid var(--primary);}
+.cta-btn.outline:hover{background:var(--primary-glow);}
+</style>
+</head>
+<body>
+<div class="app-layout">
+  {% set active='upload' %}
+  {% include '_nav.html' %}
+  <div class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+        <div class="topbar-title">Analysis <span>Results</span></div>
+      </div>
+      <div class="topbar-actions">
+        <a href="/upload-page" class="btn btn-ghost btn-sm">← New</a>
+        <button onclick="window.print()" class="btn btn-outline btn-sm">🖨️ Print</button>
+        <button onclick="genPDF()" class="btn btn-primary btn-sm">🩺 Doctor Report</button>
+      </div>
+    </div>
+    <div class="page-body fade-in">
+      <!-- Patient Strip -->
+      <div class="patient-strip">
+        <div class="pf"><div class="pf-l">Infant ID</div><div class="pf-v">{{ infant_id }}</div></div>
+        <div class="pf"><div class="pf-l">Age</div><div class="pf-v">{{ age }} mo</div></div>
+        <div class="pf"><div class="pf-l">Date</div><div class="pf-v" style="font-size:13px;">{{ current_date }}</div></div>
+        <div class="pf"><div class="pf-l">Doctor</div><div class="pf-v" style="font-size:12px;">{{ user_name }}</div></div>
+      </div>
+
+      {% for result in all_results %}
+      {% set rs = result.risk_score|default(0)|int %}
+      {% set rl = 'High' if ('spastic' in result.cp_type.lower() or 'dyskinetic' in result.cp_type.lower() or 'ataxic' in result.cp_type.lower() or 'mixed' in result.cp_type.lower() or 'high' in result.cp_type.lower() or 'cp risk' in result.cp_type.lower()) else 'Moderate' if 'moderate' in result.cp_type.lower() else 'Low' %}
+
+      <!-- RISK BANNER -->
+      <div class="risk-banner {{ rl }}">
+        <div class="score-ring">
+          {% set ring_col = '#DC2626' if rl=='High' else '#D97706' if rl=='Moderate' else '#059669' %}
+          {% set dash = (rs / 100 * 251)|int %}
+          <svg width="90" height="90" viewBox="0 0 90 90"><circle cx="45" cy="45" r="36" fill="none" stroke="#E5E7EB" stroke-width="7"/><circle cx="45" cy="45" r="36" fill="none" stroke="{{ ring_col }}" stroke-width="7" stroke-dasharray="{{ dash }} 251" stroke-linecap="round" transform="rotate(-90 45 45)"/></svg>
+          <div class="score-num" style="color:{{ ring_col }};">{{ rs }}</div>
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:{% if rl=='High' %}var(--red){% elif rl=='Moderate' %}var(--yellow){% else %}var(--green){% endif %};margin-bottom:4px;">{{ rl }} Risk  ·  Risk Score: {{ rs }}/100</div>
+          <div class="risk-title">{{ result.cp_type.split('(')[0].strip() }}</div>
+          <div class="risk-sub">{% if '(' in result.cp_type %}{{ result.cp_type.split('(')[1].rstrip(')') }}{% else %}Based on Random Forest + clinical rule engine{% endif %}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
+          {% if record_id %}
+          <a href="/suggestions/{{ record_id }}" class="cta-btn primary">🏥 Doctor Suggestions</a>
+          <a href="/model-analysis/{{ record_id }}" class="cta-btn outline">🔬 Model Analysis</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- MAIN 2-COL -->
+      <div class="grid-2" style="margin-bottom:18px;">
+        <!-- Baby Image -->
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px;"><span>📸</span> {{ result.image_name }}</div>
+          {% if result.image_b64 %}
+            <img class="baby-img" src="{{ result.image_b64 }}" alt="infant">
+          {% else %}
+            <div class="img-placeholder"><div style="font-size:40px;margin-bottom:8px;">👶</div><div>Image uploaded</div></div>
+          {% endif %}
+        </div>
+        <!-- XAI Explanation -->
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px;"><span>💡</span> AI Explanation</div>
+          {% if result.xai_reasons %}
+            {% for r in result.xai_reasons %}
+            <div class="xai-item {{ r.severity }}"><span style="flex-shrink:0;font-size:16px;">{{ r.icon }}</span><span style="font-size:12.5px;line-height:1.5;">{{ r.text }}</span></div>
+            {% endfor %}
+          {% else %}
+            <div class="xai-item good"><span>🟢</span><span>All biomechanical parameters within normal range.</span></div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Simple Feature Summary -->
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-title" style="margin-bottom:14px;"><span>📐</span> Biomechanical Measurements</div>
+        {% set fm = result.reports.values()|list|first if result.reports else none %}
+        {% if fm %}
+        {% set p = fm.posture %}
+        <div class="grid-4">
+          {% for label,key,norm in [('Left Arm','left_arm_angle','~125–138°'),('Right Arm','right_arm_angle','~120–135°'),('Left Leg','left_leg_angle','~60–85°'),('Right Leg','right_leg_angle','~70–95°'),('Head Tilt','head_tilt','~45–58°'),('Torso','torso_angle','~6–12°'),('Arm Symmetry','symmetry_difference','< 10°'),] %}
+          <div style="background:var(--surface2);border-radius:9px;padding:12px;text-align:center;border:1px solid var(--border2);">
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.7px;color:var(--text-dim);margin-bottom:5px;">{{ label }}</div>
+            <div style="font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--primary);">{{ p.get(key,0) }}°</div>
+            <div style="font-size:10px;color:var(--text-dim);">Normal: {{ norm }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Doctor Notes -->
+      {% if record_id %}
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-title" style="margin-bottom:12px;"><span>📝</span> Doctor Notes</div>
+        <textarea class="note-area" id="noteArea" placeholder="Add clinical observations, recommendations..."></textarea>
+        <button onclick="saveNote('{{ record_id }}')" class="btn btn-primary btn-sm" style="margin-top:8px;">💾 Save Note</button>
+        <span id="noteSaved" style="display:none;color:var(--green);font-size:12px;margin-left:10px;">✓ Saved</span>
+      </div>
+      {% endif %}
+
+      <!-- Quick Recommendation -->
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span>🏥</span> Quick Recommendation</div>
+          {% if record_id %}<a href="/suggestions/{{ record_id }}" class="btn btn-primary btn-sm">Full Report →</a>{% endif %}
+        </div>
+        <div style="padding:14px;border-radius:10px;border:1.5px solid;{% if rl=='High' %}background:var(--red-bg);border-color:var(--red-border);{% elif rl=='Moderate' %}background:var(--yellow-bg);border-color:var(--yellow-border);{% else %}background:var(--green-bg);border-color:var(--green-border);{% endif %}">
+          <div style="font-weight:700;margin-bottom:8px;{% if rl=='High' %}color:var(--red);{% elif rl=='Moderate' %}color:var(--yellow);{% else %}color:var(--green);{% endif %}">
+            {% if rl=='High' %}🔴 Immediate neurological consultation recommended
+            {% elif rl=='Moderate' %}🟡 Follow-up assessment within 4–6 weeks
+            {% else %}🟢 Normal development — continue routine monitoring{% endif %}
+          </div>
+          <div style="font-size:12.5px;color:var(--text-sub);">
+            {% if rl=='High' %}Consult Pediatric Neurologist  ·  Begin physiotherapy  ·  Schedule MRI
+            {% elif rl=='Moderate' %}Monitor motor milestones  ·  Repeat analysis  ·  Consider physiotherapy assessment
+            {% else %}Encourage age-appropriate activities  ·  Regular pediatric check-ups{% endif %}
+          </div>
+        </div>
+        <div style="margin-top:10px;padding:9px 12px;background:var(--surface2);border-radius:7px;font-size:11px;color:var(--text-dim);">
+          ⚠ Screening tool only. All results must be confirmed by a qualified Pediatric Neurologist.
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+<script>
+function saveNote(rid){
+  var note=document.getElementById('noteArea').value;
+  fetch('/save-note/'+rid,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'note='+encodeURIComponent(note)})
+  .then(r=>r.json()).then(()=>{var s=document.getElementById('noteSaved');s.style.display='inline';setTimeout(()=>s.style.display='none',2000);});
+}
+function genPDF(){
+  const {jsPDF}=window.jspdf; const doc=new jsPDF(); const W=doc.internal.pageSize.getWidth();
+  doc.setFillColor(250,243,224); doc.rect(0,0,W,40,'F');
+  doc.setTextColor(0,123,255); doc.setFontSize(18); doc.setFont('helvetica','bold'); doc.text('CP-DETECT AI',14,20);
+  doc.setTextColor(74,85,104); doc.setFontSize(9); doc.text('Early Prediction of Infant Cerebral Palsy',14,28);
+  doc.text('Generated: '+new Date().toLocaleDateString(),W-14,28,{align:'right'});
+  doc.setTextColor(26,26,46); doc.setFontSize(13); doc.setFont('helvetica','bold'); doc.text('Analysis Report',14,50);
+  doc.setDrawColor(0,123,255); doc.setLineWidth(0.5); doc.line(14,53,W-14,53);
+  var inf='{{ infant_id }}', age='{{ age }}', date='{{ current_date }}', dr='{{ user_name }}';
+  var riskTxt='{{ risk_level }}'; var score={{ all_results[0].risk_score|default(0)|int if all_results else 0 }};
+  var cpType='{{ all_results[0].cp_type|default("")|replace("'","") if all_results else "" }}';
+  doc.setFontSize(9); doc.setFont('helvetica','normal'); doc.setTextColor(74,85,104);
+  [['Infant ID',inf],['Age',age+' months'],['Date',date],['Doctor',dr]].forEach(function([l,v],i){
+    var x=14+(i%2)*95, y=62+Math.floor(i/2)*14;
+    doc.setFillColor(245,237,211); doc.rect(x,y-5,88,11,'F');
+    doc.setTextColor(100,116,139); doc.setFontSize(7); doc.text(l,x+3,y);
+    doc.setTextColor(26,26,46); doc.setFontSize(10); doc.setFont('helvetica','bold'); doc.text(v,x+3,y+5);
+    doc.setFont('helvetica','normal');
+  });
+  var rc=riskTxt==='High'?[220,38,38]:riskTxt==='Moderate'?[217,119,6]:[5,150,105];
+  doc.setFillColor(rc[0],rc[1],rc[2]); doc.setOpacity(0.08); doc.rect(14,92,W-28,22,'F'); doc.setOpacity(1);
+  doc.setDrawColor(rc[0],rc[1],rc[2]); doc.setLineWidth(1); doc.rect(14,92,W-28,22,'S');
+  doc.setTextColor(rc[0],rc[1],rc[2]); doc.setFontSize(13); doc.setFont('helvetica','bold');
+  doc.text(riskTxt+' Risk — '+cpType.split('(')[0].trim()+' | Score: '+score+'/100',18,106);
+  doc.setTextColor(74,85,104); doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.text('DISCLAIMER: Early screening tool only. Verify with Pediatric Neurologist.',14,125);
+  doc.save('CP_Report_'+inf+'_'+date+'.pdf');
+}
+</script>
+</body></html>

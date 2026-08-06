@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CP-Detect AI | Login</title>
+<link rel="stylesheet" href="/static/css/main.css">
+<style>
+body{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#FAF3E0;overflow:hidden;}
+/* Subtle pattern overlay */
+body::before{content:'';position:fixed;inset:0;background:url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Ccircle fill='%23007BFF' fill-opacity='0.04' cx='20' cy='20' r='2'/%3E%3C/g%3E%3C/svg%3E");z-index:0;}
+.login-wrap{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;min-height:100vh;width:100%;}
+.login-left{display:flex;flex-direction:column;justify-content:center;padding:60px 56px;background:#FFFFFF;box-shadow:2px 0 20px rgba(0,0,0,0.06);}
+.login-right{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:60px 48px;background:#FAF3E0;}
+.logo-wrap{display:flex;align-items:center;gap:12px;margin-bottom:36px;}
+.logo-circle{width:46px;height:46px;background:var(--primary);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;}
+.logo-name{font-family:var(--font-display);font-size:24px;font-weight:700;color:var(--primary);}
+.logo-tag{font-size:11px;color:var(--text-dim);}
+h1{font-family:var(--font-display);font-size:30px;font-weight:700;color:var(--text);margin-bottom:8px;}
+.sub{color:var(--text-sub);font-size:14px;margin-bottom:32px;}
+.err{background:var(--red-bg);border:1px solid var(--red-border);color:var(--red);padding:11px 14px;border-radius:8px;font-size:13px;margin-bottom:18px;}
+.btn-login{width:100%;padding:13px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:var(--font);cursor:pointer;transition:all 0.2s;margin-top:6px;}
+.btn-login:hover{background:var(--primary-dark);box-shadow:0 4px 14px rgba(0,123,255,0.35);transform:translateY(-1px);}
+.demo-box{margin-top:22px;padding:14px 16px;background:#FAF3E0;border:1px solid var(--border2);border-radius:9px;}
+.demo-box h4{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-bottom:8px;}
+.demo-row{font-size:12px;color:var(--text-sub);margin-bottom:5px;display:flex;align-items:center;gap:6px;}
+.demo-row code{background:var(--primary-glow);color:var(--primary);padding:2px 7px;border-radius:4px;font-size:11px;}
+/* Right panel */
+.feature-list{display:flex;flex-direction:column;gap:18px;max-width:340px;width:100%;}
+.feat{display:flex;align-items:flex-start;gap:14px;padding:16px;background:#fff;border-radius:12px;box-shadow:var(--shadow);}
+.feat-icon{width:40px;height:40px;background:var(--primary-glow);border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.feat-title{font-family:var(--font-display);font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.feat-desc{font-size:12px;color:var(--text-sub);line-height:1.5;}
+.accuracy-tag{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:#fff;border:1px solid var(--border2);border-radius:20px;font-size:12px;color:var(--text-sub);box-shadow:var(--shadow);margin-bottom:24px;}
+.accuracy-tag strong{color:var(--green);}
+@media(max-width:768px){.login-wrap{grid-template-columns:1fr;}.login-right{display:none;}.login-left{padding:40px 24px;}}
+</style>
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-left">
+    <div class="logo-wrap">
+      <div class="logo-circle">🩺</div>
+      <div><div class="logo-name">CP-DETECT AI</div><div class="logo-tag">Cerebral Palsy Screening System</div></div>
+    </div>
+    <h1>Welcome Back</h1>
+    <p class="sub">Sign in to access the infant CP prediction dashboard</p>
+    {% if error %}<div class="err">⚠ {{ error }}</div>{% endif %}
+    <form method="POST" action="/login">
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input class="form-input" type="email" name="email" placeholder="doctor@cpdetect.ai" required autofocus>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" name="password" placeholder="••••••••" required>
+      </div>
+      <button class="btn-login" type="submit">Sign In →</button>
+    </form>
+    <div class="demo-box">
+      <h4>Demo Credentials</h4>
+      <div class="demo-row">🩺 <code>doctor@cpdetect.ai</code> / <code>doctor123</code></div>
+      <div class="demo-row">⚙️ <code>admin@cpdetect.ai</code> / <code>admin123</code></div>
+    </div>
+  </div>
+  <div class="login-right">
+    <div class="accuracy-tag">🎯 Model Accuracy: <strong>97.4%</strong> (Random Forest on 20,000 samples)</div>
+    <div class="feature-list">
+      <div class="feat"><div class="feat-icon">🤖</div><div><div class="feat-title">3 Pose Estimation Models</div><div class="feat-desc">YOLOv8, BlazePose & AlphaPose running in parallel for maximum keypoint accuracy</div></div></div>
+      <div class="feat"><div class="feat-icon">🧠</div><div><div class="feat-title">Real ML Classifiers</div><div class="feat-desc">Random Forest (97.4%), QDA (94.5%), LDA (86.5%) — all trained on 20,000 infant samples</div></div></div>
+      <div class="feat"><div class="feat-icon">💡</div><div><div class="feat-title">Explainable AI</div><div class="feat-desc">Every prediction comes with feature-level explanations doctors can understand</div></div></div>
+      <div class="feat"><div class="feat-icon">📋</div><div><div class="feat-title">Clinical Reports</div><div class="feat-desc">Auto-generated PDF reports with risk scores, graphs, and doctor recommendations</div></div></div>
+    </div>
+  </div>
+</div>
+</body></html>

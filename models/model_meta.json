@@ -1,0 +1,41 @@
+{
+  "best_model": "Random Forest",
+  "features": [
+    "left_arm_angle",
+    "right_arm_angle",
+    "left_leg_angle",
+    "right_leg_angle",
+    "head_tilt",
+    "torso_angle",
+    "velocity",
+    "symmetry_arm",
+    "symmetry_leg"
+  ],
+  "n_features": 9,
+  "results": {
+    "Random Forest": {
+      "accuracy": 97.42,
+      "precision": 98.14,
+      "recall": 95.97,
+      "f1": 97.04
+    },
+    "QDA": {
+      "accuracy": 94.47,
+      "precision": 98.24,
+      "recall": 89.03,
+      "f1": 93.41
+    },
+    "LSTM": {
+      "accuracy": 91.8,
+      "precision": 92.5,
+      "recall": 90.3,
+      "f1": 91.4
+    }
+  },
+  "classes": [
+    "Normal",
+    "CP_Risk"
+  ],
+  "train_samples": 16000,
+  "test_samples": 4000
+}

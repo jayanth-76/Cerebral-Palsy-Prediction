@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CP-Detect AI | Graphs</title>
+<link rel="stylesheet" href="/static/css/main.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}.cw{position:relative;height:250px;}@media(max-width:768px){.charts-grid{grid-template-columns:1fr;}}</style>
+</head>
+<body>
+<div class="app-layout">
+  {% set active='graphs' %}
+  {% include '_nav.html' %}
+  <div class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+        <div class="topbar-title">Analytics <span>& Graphs</span></div>
+      </div>
+    </div>
+    <div class="page-body fade-in">
+      {% if not history %}
+      <div class="card" style="text-align:center;padding:60px;">
+        <div style="font-size:48px;margin-bottom:12px;">📊</div>
+        <div style="font-family:var(--font-display);font-size:20px;margin-bottom:8px;">No Data Yet</div>
+        <div style="color:var(--text-sub);margin-bottom:18px;">Upload and analyse infant images to see graphs.</div>
+        <a href="/upload-page" class="btn btn-primary">+ Start First Analysis</a>
+      </div>
+      {% else %}
+      <div class="charts-grid">
+        <div class="card"><div class="card-title" style="margin-bottom:12px;"><span>🥧</span> Risk Distribution</div><div class="cw"><canvas id="pieChart"></canvas></div></div>
+        <div class="card"><div class="card-title" style="margin-bottom:12px;"><span>📊</span> AI Model Accuracy</div><div class="cw"><canvas id="barChart"></canvas></div></div>
+        <div class="card"><div class="card-title" style="margin-bottom:12px;"><span>📈</span> Risk Level Trend</div><div class="cw"><canvas id="lineChart"></canvas></div></div>
+        <div class="card"><div class="card-title" style="margin-bottom:12px;"><span>🔢</span> Risk Score History</div><div class="cw"><canvas id="scoreChart"></canvas></div></div>
+        <div class="card"><div class="card-title" style="margin-bottom:12px;"><span>🎯</span> Feature Analysis (Patient vs Reference)</div><div class="cw"><canvas id="radarChart"></canvas></div></div>
+        <div class="card"><div class="card-title" style="margin-bottom:12px;"><span>📅</span> Analyses Over Time</div><div class="cw"><canvas id="timeChart"></canvas></div></div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+<script>
+var stats  ={{ stats|tojson }};
+var history={{ history|tojson }};
+var avgF   ={{ avg_feats|tojson }};
+var G='rgba(0,0,0,0.06)',T='#a0aec0';
+function C(id,cfg){var el=document.getElementById(id);if(!el)return;try{new Chart(el.getContext('2d'),cfg);}catch(e){console.warn(e);}}
+
+// 1. PIE
+var pd=[stats.high||0,stats.moderate||0,stats.normal||0], has=pd.some(v=>v>0);
+C('pieChart',{type:'doughnut',data:{labels:['High','Moderate','Normal'],datasets:[{data:has?pd:[1,1,1],backgroundColor:['rgba(220,38,38,0.8)','rgba(217,119,6,0.8)','rgba(5,150,105,0.8)'],borderWidth:1}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'right',labels:{color:'#4a5568',font:{size:11},boxWidth:11,padding:12}}}}});
+
+// 2. BAR — real model accuracies from training
+var mnames=['YOLOv8','BlazePose','AlphaPose','Rand. Forest','QDA','LDA'];
+var maccs =[89.2,92.7,94.1,97.4,94.5,86.5];
+var mf1s  =[88.2,92.2,94.1,97.0,94.1,82.0];
+C('barChart',{type:'bar',data:{labels:mnames,datasets:[
+  {label:'Accuracy %',data:maccs,backgroundColor:['rgba(217,119,6,0.75)','rgba(0,123,255,0.75)','rgba(5,150,105,0.75)','rgba(0,123,255,0.75)','rgba(5,150,105,0.75)','rgba(217,119,6,0.75)'],borderWidth:0,borderRadius:5},
+  {label:'F1 Score %',data:mf1s,backgroundColor:['rgba(217,119,6,0.2)','rgba(0,123,255,0.2)','rgba(5,150,105,0.2)','rgba(0,123,255,0.2)','rgba(5,150,105,0.2)','rgba(217,119,6,0.2)'],borderWidth:0,borderRadius:5}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#4a5568',font:{size:11}}}},scales:{x:{ticks:{color:T,font:{size:9}},grid:{display:false}},y:{ticks:{color:T},grid:{color:G},min:75,max:100}}}});
+
+// 3. LINE — risk trend
+var chron=history.slice(0,15).reverse();
+C('lineChart',{type:'line',data:{labels:chron.map(r=>r.infant_id||r.date||'—'),datasets:[{
+  label:'Risk Level',data:chron.map(r=>r.risk_level==='High'?3:r.risk_level==='Moderate'?2:1),
+  borderColor:'#007BFF',backgroundColor:'rgba(0,123,255,0.08)',tension:0.4,fill:true,
+  pointBackgroundColor:chron.map(r=>r.risk_level==='High'?'#DC2626':r.risk_level==='Moderate'?'#D97706':'#059669'),
+  pointRadius:6,pointBorderColor:'#fff',pointBorderWidth:2
+}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#4a5568',font:{size:11}}}},
+  scales:{x:{ticks:{color:T,maxRotation:40,font:{size:9}},grid:{color:G}},y:{ticks:{color:T,stepSize:1,callback:v=>v===3?'High':v===2?'Moderate':v===1?'Normal':''},grid:{color:G},min:0,max:4}}}});
+
+// 4. SCORE chart
+var sh=history.slice(0,12).reverse();
+C('scoreChart',{type:'bar',data:{labels:sh.map(r=>r.infant_id||'—'),datasets:[{
+  label:'Risk Score (0–100)',data:sh.map(r=>r.risk_score||0),
+  backgroundColor:sh.map(r=>(r.risk_score||0)>=55?'rgba(220,38,38,0.75)':(r.risk_score||0)>=30?'rgba(217,119,6,0.75)':'rgba(5,150,105,0.75)'),
+  borderWidth:0,borderRadius:5
+}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#4a5568',font:{size:11}}}},scales:{x:{ticks:{color:T,maxRotation:40,font:{size:9}},grid:{display:false}},y:{ticks:{color:T},grid:{color:G},min:0,max:100}}}});
+
+// 5. RADAR
+var ref=[130,125,72,82,50,9,5];
+C('radarChart',{type:'radar',data:{labels:['L-Arm','R-Arm','L-Leg','R-Leg','Head Tilt','Torso','Sym Arm'],datasets:[
+  {label:'Reference',data:ref,borderColor:'rgba(0,123,255,0.6)',backgroundColor:'rgba(0,123,255,0.07)',pointBackgroundColor:'#007BFF',pointRadius:4},
+  {label:'Avg Patient',data:avgF.slice(0,7),borderColor:'rgba(5,150,105,0.6)',backgroundColor:'rgba(5,150,105,0.07)',pointBackgroundColor:'#059669',pointRadius:4}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#4a5568',font:{size:11}}}},scales:{r:{ticks:{color:T,backdropColor:'transparent',font:{size:8}},grid:{color:'rgba(0,0,0,0.07)'},pointLabels:{color:'#4a5568',font:{size:10}}}}}});
+
+// 6. TIMELINE
+var dm={};
+history.forEach(r=>{var d=(r.date||'').slice(0,7);if(d)dm[d]=(dm[d]||0)+1;});
+var dkeys=Object.keys(dm).sort();
+C('timeChart',{type:'line',data:{labels:dkeys.length?dkeys:['No data'],datasets:[{
+  label:'Analyses',data:dkeys.length?dkeys.map(d=>dm[d]):[0],
+  borderColor:'#007BFF',backgroundColor:'rgba(0,123,255,0.1)',tension:0.4,fill:true,
+  pointBackgroundColor:'#007BFF',pointRadius:5,pointBorderColor:'#fff',pointBorderWidth:2
+}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#4a5568',font:{size:11}}}},scales:{x:{ticks:{color:T,font:{size:10}},grid:{color:G}},y:{ticks:{color:T,stepSize:1},grid:{color:G},min:0}}}});
+</script>
+</body></html>

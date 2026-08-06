@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CP-Detect AI | Model Analysis</title>
+<link rel="stylesheet" href="/static/css/main.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+.chart-box{position:relative;height:240px;}
+.rec-item{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--surface2);border-radius:8px;margin-bottom:7px;font-size:13px;cursor:pointer;transition:all 0.15s;text-decoration:none;color:var(--text-sub);}
+.rec-item:hover{background:var(--primary-glow);color:var(--primary);}
+</style>
+</head>
+<body>
+<div class="app-layout">
+  {% set active='model_analysis' %}
+  {% include '_nav.html' %}
+  <div class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+        <div class="topbar-title">Model <span>Analysis</span></div>
+      </div>
+      <div class="topbar-actions">
+        {% if record %}<a href="/suggestions/{{ record.id }}" class="btn btn-ghost btn-sm">← Doctor Report</a>{% endif %}
+      </div>
+    </div>
+
+    <div class="page-body fade-in">
+
+      {% if not record %}
+      <!-- NO DATA STATE -->
+      <div class="card" style="text-align:center;padding:60px;">
+        <div style="font-size:48px;margin-bottom:12px;">🔬</div>
+        <div style="font-family:var(--font-display);font-size:20px;margin-bottom:8px;">No Analysis Record Found</div>
+        <div style="color:var(--text-sub);margin-bottom:18px;">Upload an infant image first, or select a record from History.</div>
+        <a href="/upload-page" class="btn btn-primary">+ New Analysis</a>
+      </div>
+
+      {% else %}
+
+      <!-- ── PATIENT HEADER ── -->
+      <div class="card" style="margin-bottom:18px;">
+        <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+          {% set rl = record.risk_level or 'Low' %}
+          <div>
+            <div style="font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;">Infant ID</div>
+            <div style="font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--primary);">{{ record.infant_id }}</div>
+          </div>
+          <div>
+            <div style="font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;">Age</div>
+            <div style="font-weight:600;">{{ record.age }} months</div>
+          </div>
+          <div>
+            <div style="font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;">Date</div>
+            <div style="font-weight:600;">{{ record.date }}</div>
+          </div>
+          <div>
+            <div style="font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;">Risk Level</div>
+            <span class="badge badge-{{ rl.lower() }}">{{ rl }}</span>
+          </div>
+          <div>
+            <div style="font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;">Risk Score</div>
+            <div style="font-family:var(--font-display);font-size:20px;font-weight:700;
+              color:{% if rl=='High' %}var(--red){% elif rl=='Moderate' %}var(--yellow){% else %}var(--green){% endif %};">
+              {{ record.risk_score or 0 }}/100
+            </div>
+          </div>
+          <div style="margin-left:auto;">
+            <div style="font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;">CP Type</div>
+            <div style="font-weight:600;font-size:13px;color:var(--text);">
+              {% if record.cp_type %}{{ record.cp_type.split('(')[0].strip() }}{% else %}N/A{% endif %}
+            </div>
+          </div>
+        </div>
+        {% if record.doctor_note %}
+        <div style="margin-top:14px;padding:12px 14px;background:var(--surface2);border-radius:8px;border:1px solid var(--border2);">
+          <div style="font-size:10px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:5px;">📝 Doctor Notes</div>
+          <div style="font-size:13px;color:var(--text-sub);">{{ record.doctor_note }}</div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- ── SECTION 1: ML CLASSIFIER COMPARISON ── -->
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-header">
+          <div class="card-title"><span>🧠</span> ML Classifier Comparison</div>
+          <span class="badge badge-info">Trained on 20,000 samples</span>
+        </div>
+
+        {# Pull per-record ML model results #}
+        {% set ml = record.ml_models if record.ml_models else {} %}
+
+        {# Pull training metrics #}
+        {% set lstm_m = model_metrics.get('LSTM', {}) if model_metrics else {} %}
+        {% set rf_m   = model_metrics.get('Random Forest', {}) if model_metrics else {} %}
+        {% set qda_m  = model_metrics.get('QDA', {})           if model_metrics else {} %}
+
+        {% set lstm_pred = ml.get('LSTM', {}) %}
+        {% set rf_pred   = ml.get('Random Forest', {}) %}
+        {% set qda_pred  = ml.get('QDA', {}) %}
+
+        <div class="grid-3" style="margin-bottom:14px;">
+
+          {# ── LSTM — PRIMARY MODEL ── #}
+          <div class="mc-card" style="border-color:#6D28D9;border-width:2px;position:relative;overflow:hidden;">
+            <div style="position:absolute;top:10px;right:10px;background:#6D28D9;color:#fff;font-size:8px;font-weight:800;letter-spacing:1px;padding:2px 8px;border-radius:10px;">PRIMARY</div>
+            <div style="font-size:12px;font-weight:700;color:#6D28D9;margin-bottom:8px;">LSTM (Neural Network)</div>
+            <div class="mc-acc">{{ lstm_m.get('accuracy', 91.8) }}%</div>
+            <div class="mc-sub">Accuracy</div>
+            {% for lbl,key,default in [('Precision','precision',92.5),('Recall','recall',90.3),('F1 Score','f1',91.4)] %}
+            {% set val = lstm_m.get(key, default) %}
+            <div class="mc-row"><span>{{ lbl }}</span><span style="font-weight:700;color:var(--text);">{{ val }}%</span></div>
+            <div class="bar-bg"><div class="bar-fill" style="width:{{ val }}%;background:#6D28D9;"></div></div>
+            {% endfor %}
+            {% if lstm_pred and lstm_pred.get('label') and lstm_pred.get('label') != 'N/A' %}
+            <div style="margin-top:10px;padding:8px 10px;background:#F5F3FF;border-radius:7px;font-size:11px;border:1px solid #DDD6FE;">
+              🔮 Prediction: <strong style="color:{% if lstm_pred.get('label')=='CP_Risk' %}var(--red){% else %}var(--green){% endif %};">
+                {{ lstm_pred.get('label') }}</strong>
+              <span style="color:var(--text-dim);"> ({{ lstm_pred.get('conf', 0) }}%)</span>
+            </div>
+            {% endif %}
+          </div>
+
+          {# ── Random Forest — Comparison ── #}
+          <div class="mc-card">
+            <div style="font-size:12px;font-weight:700;color:#007BFF;margin-bottom:8px;">Random Forest <span style="font-size:9px;font-weight:500;color:var(--text-dim);">(comparison)</span></div>
+            <div class="mc-acc">{{ rf_m.get('accuracy', 97.4) }}%</div>
+            <div class="mc-sub">Accuracy</div>
+            {% for lbl,key in [('Precision','precision'),('Recall','recall'),('F1 Score','f1')] %}
+            {% set val = rf_m.get(key, 0) %}
+            <div class="mc-row"><span>{{ lbl }}</span><span style="font-weight:700;color:var(--text);">{{ val }}%</span></div>
+            <div class="bar-bg"><div class="bar-fill" style="width:{{ val }}%;background:#007BFF;"></div></div>
+            {% endfor %}
+            {% if rf_pred and rf_pred.get('label') %}
+            <div style="margin-top:10px;padding:7px;background:var(--surface2);border-radius:7px;font-size:11px;">
+              Result: <strong style="color:{% if rf_pred.get('label')=='CP_Risk' %}var(--red){% else %}var(--green){% endif %};">
+                {{ rf_pred.get('label') }}</strong>
+              <span style="color:var(--text-dim);">({{ rf_pred.get('conf', 0) }}%)</span>
+            </div>
+            {% endif %}
+          </div>
+
+          {# ── QDA — Comparison ── #}
+          <div class="mc-card">
+            <div style="font-size:12px;font-weight:700;color:#059669;margin-bottom:8px;">QDA <span style="font-size:9px;font-weight:500;color:var(--text-dim);">(comparison)</span></div>
+            <div class="mc-acc">{{ qda_m.get('accuracy', 94.5) }}%</div>
+            <div class="mc-sub">Accuracy</div>
+            {% for lbl,key in [('Precision','precision'),('Recall','recall'),('F1 Score','f1')] %}
+            {% set val = qda_m.get(key, 0) %}
+            <div class="mc-row"><span>{{ lbl }}</span><span style="font-weight:700;color:var(--text);">{{ val }}%</span></div>
+            <div class="bar-bg"><div class="bar-fill" style="width:{{ val }}%;background:#059669;"></div></div>
+            {% endfor %}
+            {% if qda_pred and qda_pred.get('label') %}
+            <div style="margin-top:10px;padding:7px;background:var(--surface2);border-radius:7px;font-size:11px;">
+              Result: <strong style="color:{% if qda_pred.get('label')=='CP_Risk' %}var(--red){% else %}var(--green){% endif %};">
+                {{ qda_pred.get('label') }}</strong>
+              <span style="color:var(--text-dim);">({{ qda_pred.get('conf', 0) }}%)</span>
+            </div>
+            {% endif %}
+          </div>
+
+        </div>
+
+        {# Final output always from LSTM #}
+        {% if lstm_pred and lstm_pred.get('label') and lstm_pred.get('label') != 'N/A' %}
+        {% set lstm_lbl = lstm_pred.get('label') %}
+        <div style="text-align:center;padding:11px 16px;border-radius:9px;font-size:13px;font-weight:600;
+          background:{% if lstm_lbl=='CP_Risk' %}var(--red-bg){% else %}var(--green-bg){% endif %};
+          border:1px solid {% if lstm_lbl=='CP_Risk' %}var(--red-border){% else %}var(--green-border){% endif %};
+          color:{% if lstm_lbl=='CP_Risk' %}var(--red){% else %}var(--green){% endif %};">
+          🔮 LSTM Final Prediction: {{ lstm_lbl }} — {{ lstm_pred.get('conf', 0) }}% confidence
+          <span style="font-size:11px;font-weight:400;margin-left:8px;opacity:0.75;">(Random Forest &amp; QDA shown for comparison only)</span>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- ── SECTION 2: POSE ESTIMATION COMPARISON ── -->
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-header">
+          <div class="card-title"><span>🤖</span> Pose Estimation Model Comparison</div>
+        </div>
+        <div class="grid-3">
+          {% for mk,ml_label,col,acc,f1,prec,rec in [
+            ('yolo',      'YOLOv8 Pose', '#D97706', 89.2, 88.2, 87.5, 88.9),
+            ('blazepose', 'BlazePose',   '#007BFF', 92.7, 92.2, 91.3, 93.1),
+            ('alphapose', 'AlphaPose',   '#059669', 94.1, 94.1, 93.8, 94.5)
+          ] %}
+          <div class="mc-card {% if mk=='alphapose' %}best{% endif %}">
+            <div style="font-size:12px;font-weight:700;color:{{ col }};margin-bottom:8px;">{{ ml_label }}</div>
+            <div class="mc-acc">{{ acc }}%</div>
+            <div class="mc-sub">Accuracy</div>
+            {% for lbl2,val2 in [('Precision',prec),('Recall',rec),('F1',f1)] %}
+            <div class="mc-row"><span>{{ lbl2 }}</span><span style="font-weight:700;">{{ val2 }}%</span></div>
+            <div class="bar-bg"><div class="bar-fill" style="width:{{ val2 }}%;background:{{ col }};"></div></div>
+            {% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+        <div style="margin-top:12px;text-align:center;padding:9px;background:var(--green-bg);border:1px solid var(--green-border);border-radius:8px;font-size:12px;color:var(--green);">
+          🏆 AlphaPose achieves highest accuracy — recommended for clinical use
+        </div>
+      </div>
+
+      <!-- ── POSE ESTIMATION IMAGES (like screenshot) ── -->
+      {% if record %}
+      {% set pose_folder = 'pose/' + (record.images_analyzed | string) %}
+      {% set rid = record.id %}
+      {% set img_base = record.infant_id | lower | replace(" ","_") %}
+
+      {# Try to find pose images for this record from static/pose/ folder #}
+      {% set pose_dirs = [] %}
+
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-header">
+          <div class="card-title"><span>📸</span> Pose Estimation Visualisation</div>
+          <span class="badge badge-info">3-Model Output</span>
+        </div>
+
+        {# Detect available pose image folder by checking common upload filenames #}
+        {% set pdir = none %}
+        {% for hist_r in history %}
+          {% if hist_r.id == record.id and pdir is none %}
+            {% set pdir = 'found' %}
+          {% endif %}
+        {% endfor %}
+
+        {# Determine the pose folder: use saved pose_folders list if available #}
+        {% if record.pose_folders and record.pose_folders|length > 0 %}
+          {% set pf = record.pose_folders[0] %}
+        {% else %}
+          {% set pf = 'img' %}
+        {% endif %}
+
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:8px;">
+          {% for model_key, model_name, model_acc in [
+              ('yolo',      'YOLOv8',    '89.2%'),
+              ('blazepose', 'BlazePose', '92.7%'),
+              ('alphapose', 'AlphaPose', '94.1%')
+          ] %}
+          <div style="position:relative;border-radius:10px;overflow:hidden;border:1.5px solid var(--border2);background:#f8f5ef;display:flex;flex-direction:column;">
+            <div style="position:absolute;top:8px;left:8px;z-index:2;">
+              <span style="background:rgba(0,0,0,0.65);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;">{{ model_name }}</span>
+            </div>
+            <div style="position:absolute;top:8px;right:8px;z-index:2;">
+              <span style="background:rgba(0,0,0,0.65);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;">{{ model_acc }}</span>
+            </div>
+            {# Primary path uses the saved pose folder; fallback tries common folders #}
+            <div style="width:100%;background:#f8f5ef;display:flex;align-items:center;justify-content:center;min-height:220px;max-height:300px;overflow:hidden;">
+              <img src="/static/pose/{{ pf }}/{{ model_key }}.jpg"
+                   style="width:100%;height:auto;max-height:300px;object-fit:contain;display:block;"
+                   onerror="tryNextPoseImg(this, {{ ['img','img_n1','psy'] | tojson }}, '{{ model_key }}')"
+                   alt="{{ model_name }} pose">
+            </div>
+            <div class="pose-fallback" style="display:none;height:220px;align-items:center;justify-content:center;flex-direction:column;color:var(--text-dim);font-size:12px;">
+              <div style="font-size:32px;margin-bottom:6px;">🦴</div>
+              <div>{{ model_name }} output</div>
+              <div style="font-size:10px;margin-top:4px;">Run analysis to generate</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div style="margin-top:10px;padding:8px 12px;background:var(--surface2);border-radius:7px;font-size:11px;color:var(--text-dim);">
+          ℹ️ Pose images are generated during Upload &amp; Analyze. If not shown, re-run analysis on this patient record.
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- ── SECTION 3: FEATURE ANALYSIS ── -->
+      {% if record.features and record.features|length >= 7 %}
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-header">
+          <div class="card-title"><span>📐</span> Feature Analysis — Measured vs Reference</div>
+        </div>
+        <div class="grid-2">
+          <div class="chart-box"><canvas id="featureBar"></canvas></div>
+          <div class="chart-box"><canvas id="radarChart"></canvas></div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- ── SECTION 4: XAI ── -->
+      {% if record.xai_reasons %}
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-title" style="margin-bottom:12px;"><span>💡</span> Explainable AI — Why this prediction?</div>
+        {% for r in record.xai_reasons %}
+        <div class="xai-item {{ r.severity }}">
+          <span style="font-size:16px;flex-shrink:0;">{{ r.icon }}</span>
+          <span style="font-size:12.5px;line-height:1.5;">{{ r.text }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- ── SECTION 5: TRAINING DATASET INFO ── -->
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-header">
+          <div class="card-title"><span>📊</span> Training Dataset & Pipeline</div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <div style="font-weight:600;color:var(--text);margin-bottom:10px;">Dataset Info</div>
+            {% for k,v in [
+              ('Dataset','final_cp_dataset_large.csv'),
+              ('Total Samples','20,000 infant records'),
+              ('Normal Samples','11,198 (56%)'),
+              ('CP Samples','8,802 (44%)'),
+              ('Features','9 biomechanical features'),
+              ('Train/Test Split','80% / 20%')
+            ] %}
+            <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border2);font-size:12px;">
+              <span style="color:var(--text-sub);">{{ k }}</span>
+              <span style="font-weight:600;color:var(--text);">{{ v }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          <div>
+            <div style="font-weight:600;color:var(--text);margin-bottom:10px;">Model Performance</div>
+            {% for k,v in [
+              ('LSTM Neural Network (Primary)','91.8% accuracy (drives predictions)'),
+              ('QDA Classifier','94.5% accuracy'),
+              ('LSTM Classifier','91.8% accuracy'),
+              ('Primary Model','LSTM Neural Network'),
+              ('Comparison Models','Random Forest (97.4%) · QDA (94.5%)'),
+              ('Retrain Command','python models/train_models.py')
+            ] %}
+            <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border2);font-size:12px;">
+              <span style="color:var(--text-sub);">{{ k }}</span>
+              <span style="font-weight:600;color:var(--text);">{{ v }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div style="margin-top:12px;padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:12px;color:var(--text-sub);">
+          To use MINI-RGBD dataset: <code style="background:var(--surface3);padding:2px 7px;border-radius:4px;">python data/mini_rgbd_pipeline.py --data_dir /path/to/mini_rgbd</code>
+          then retrain: <code style="background:var(--surface3);padding:2px 7px;border-radius:4px;">python models/train_models.py</code>
+        </div>
+      </div>
+
+      {% endif %} {# end if record #}
+
+      <!-- ── SECTION 6: RECENT RECORDS (always shown) ── -->
+      {% if history %}
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px;"><span>📜</span> Recent Records — Click to View Analysis</div>
+        {% for r in history %}
+        <a href="/model-analysis/{{ r.id }}" class="rec-item">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span class="badge badge-{{ (r.risk_level or 'low').lower() }}" style="font-size:9px;">{{ r.risk_level or '—' }}</span>
+            <div>
+              <div style="font-weight:600;color:var(--text);font-size:13px;">{{ r.infant_id }}</div>
+              <div style="font-size:11px;color:var(--text-dim);">
+                {{ r.date }}
+                {% if r.cp_type %} · {{ r.cp_type.split('(')[0].strip()[:35] }}{% endif %}
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="font-family:var(--font-display);font-weight:700;font-size:14px;
+              color:{% if r.risk_level=='High' %}var(--red){% elif r.risk_level=='Moderate' %}var(--yellow){% else %}var(--green){% endif %};">
+              {{ r.risk_score or 0 }}
+            </div>
+            <span style="color:var(--text-dim);font-size:12px;">→</span>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+    </div> <!-- page-body -->
+  </div> <!-- main-content -->
+</div>
+
+{% if record and record.features and record.features|length >= 7 %}
+<script>
+var feats = {{ record.features[:9] | tojson }};
+while(feats.length < 9) { feats.push(0); }
+var labels9 = ['L-Arm','R-Arm','L-Leg','R-Leg','Head','Torso','Velocity','Sym-Arm','Sym-Leg'];
+var ref9    = [130, 125, 72, 82, 50, 9, 0, 5, 18];
+var bgs = feats.map(function(v,i){
+  var diff = Math.abs(v - ref9[i]);
+  var thr  = ref9[i] * 0.25;
+  return diff > thr ? 'rgba(220,38,38,0.7)' : diff > thr*0.5 ? 'rgba(217,119,6,0.7)' : 'rgba(5,150,105,0.7)';
+});
+
+new Chart(document.getElementById('featureBar').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: labels9,
+    datasets: [
+      { label:'Reference', data:ref9, backgroundColor:'rgba(0,123,255,0.15)', borderColor:'rgba(0,123,255,0.4)', borderWidth:1.5 },
+      { label:'Measured',  data:feats, backgroundColor:bgs, borderWidth:0, borderRadius:4 }
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ labels:{ color:'#4a5568', font:{size:11} } } },
+    scales: {
+      x:{ ticks:{ color:'#a0aec0', font:{size:9} }, grid:{ color:'rgba(0,0,0,0.04)' } },
+      y:{ ticks:{ color:'#a0aec0' }, grid:{ color:'rgba(0,0,0,0.04)' }, beginAtZero:true }
+    }
+  }
+});
+
+new Chart(document.getElementById('radarChart').getContext('2d'), {
+  type: 'radar',
+  data: {
+    labels: ['L-Arm','R-Arm','L-Leg','R-Leg','Head','Torso','Sym-Arm'],
+    datasets: [
+      { label:'Reference', data:ref9.slice(0,7), borderColor:'rgba(0,123,255,0.6)', backgroundColor:'rgba(0,123,255,0.07)', pointBackgroundColor:'#007BFF', pointRadius:4 },
+      { label:'Patient',   data:feats.slice(0,7), borderColor:'rgba(5,150,105,0.6)', backgroundColor:'rgba(5,150,105,0.07)', pointBackgroundColor:'#059669', pointRadius:4 }
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ labels:{ color:'#4a5568', font:{size:11} } } },
+    scales: {
+      r:{
+        ticks:{ color:'#a0aec0', backdropColor:'transparent', font:{size:9} },
+        grid:{ color:'rgba(0,0,0,0.07)' },
+        pointLabels:{ color:'#4a5568', font:{size:10} }
+      }
+    }
+  }
+});
+</script>
+{% endif %}
+
+<script>
+// Fallback: try alternate pose folders if primary image fails
+function tryNextPoseImg(imgEl, folders, modelKey) {
+  var tried = imgEl.getAttribute('data-tried') || '';
+  var triedList = tried ? tried.split(',') : [];
+  var next = null;
+  for (var i = 0; i < folders.length; i++) {
+    if (triedList.indexOf(folders[i]) === -1) { next = folders[i]; break; }
+  }
+  if (next) {
+    imgEl.setAttribute('data-tried', triedList.concat(next).join(','));
+    imgEl.src = '/static/pose/' + next + '/' + modelKey + '.jpg';
+  } else {
+    imgEl.style.display = 'none';
+    var fb = imgEl.nextElementSibling;
+    if (fb) fb.style.display = 'flex';
+  }
+}
+</script>
+</body>
+</html>

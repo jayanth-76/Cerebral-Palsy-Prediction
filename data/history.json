@@ -1,0 +1,322 @@
+[
+  {
+    "id": "f827a218",
+    "infant_id": "9991",
+    "age": "8",
+    "date": "2026-04-13",
+    "time": "00:55",
+    "cp_type": "CP Risk Detected (Confidence: 65.5%)",
+    "risk_level": "High",
+    "risk_score": 65.5,
+    "features": [
+      137.56666692097983,
+      143.75999959309897,
+      145.6866709391276,
+      162.66666666666666,
+      18.65666675567627,
+      3.040000001589457,
+      0.0,
+      8.15333350499471,
+      16.979999860127766
+    ],
+    "images_analyzed": 1,
+    "xai_reasons": [
+      {
+        "icon": "\ud83d\udfe2",
+        "text": "Arm angles balanced (L:137.6\u00b0 vs R:143.8\u00b0, diff:6.2\u00b0).",
+        "severity": "good"
+      },
+      {
+        "icon": "\ud83d\udfe2",
+        "text": "Leg angles within normal range (diff:17.0\u00b0).",
+        "severity": "good"
+      },
+      {
+        "icon": "\ud83d\udfe2",
+        "text": "Head tilt normal (18.7\u00b0).",
+        "severity": "good"
+      },
+      {
+        "icon": "\ud83d\udfe2",
+        "text": "Torso aligned normally (3.0\u00b0).",
+        "severity": "good"
+      }
+    ],
+    "ml_models": {
+      "Random Forest": {
+        "label": "CP_Risk",
+        "conf": 65.5,
+        "probability_cp": 65.5,
+        "probability_normal": 34.5,
+        "accuracy": 97.42,
+        "precision": 98.14,
+        "recall": 95.97,
+        "f1": 97.04
+      },
+      "QDA": {
+        "label": "CP_Risk",
+        "conf": 100.0,
+        "probability_cp": 100.0,
+        "probability_normal": 0.0,
+        "accuracy": 94.47,
+        "precision": 98.24,
+        "recall": 89.03,
+        "f1": 93.41
+      },
+      "best_model": "Random Forest",
+      "consensus": "CP_Risk",
+      "LSTM": {
+        "label": "Normal",
+        "conf": 68.0,
+        "probability_cp": 32.0,
+        "probability_normal": 68.0,
+        "accuracy": 91.8,
+        "precision": 92.5,
+        "recall": 90.3,
+        "f1": 91.4
+      }
+    },
+    "doctor": "Dr. Ramesh Kumar",
+    "doctor_note": ""
+  },
+  {
+    "id": "c5140d71",
+    "infant_id": "1234",
+    "age": "6",
+    "date": "2026-04-13",
+    "time": "00:44",
+    "cp_type": "CP Risk Detected (Confidence: 86.0%)",
+    "risk_level": "High",
+    "risk_score": 86.0,
+    "features": [
+      133.75,
+      142.8566691080729,
+      70.6533317565918,
+      82.71000289916992,
+      20.96666653951009,
+      2.053333282470703,
+      0.0,
+      10.673333366711935,
+      23.09000015258789
+    ],
+    "images_analyzed": 1,
+    "xai_reasons": [
+      {
+        "icon": "\ud83d\udfe1",
+        "text": "Mild arm asymmetry (diff:9.1\u00b0). Monitor closely.",
+        "severity": "warn"
+      },
+      {
+        "icon": "\ud83d\udfe2",
+        "text": "Leg angles within normal range (diff:12.1\u00b0).",
+        "severity": "good"
+      },
+      {
+        "icon": "\ud83d\udfe2",
+        "text": "Head tilt normal (21.0\u00b0).",
+        "severity": "good"
+      },
+      {
+        "icon": "\ud83d\udfe2",
+        "text": "Torso aligned normally (2.1\u00b0).",
+        "severity": "good"
+      }
+    ],
+    "ml_models": {
+      "Random Forest": {
+        "label": "CP_Risk",
+        "conf": 86.0,
+        "probability_cp": 86.0,
+        "probability_normal": 14.0,
+        "accuracy": 97.42,
+        "precision": 98.14,
+        "recall": 95.97,
+        "f1": 97.04
+      },
+      "QDA": {
+        "label": "CP_Risk",
+        "conf": 100.0,
+        "probability_cp": 100.0,
+        "probability_normal": 0.0,
+        "accuracy": 94.47,
+        "precision": 98.24,
+        "recall": 89.03,
+        "f1": 93.41
+      },
+      "best_model": "Random Forest",
+      "consensus": "CP_Risk",
+      "LSTM": {
+        "label": "CP_Risk",
+        "conf": 56.4,
+        "probability_cp": 56.4,
+        "probability_normal": 43.6,
+        "accuracy": 91.8,
+        "precision": 92.5,
+        "recall": 90.3,
+        "f1": 91.4
+      }
+    },
+    "doctor": "Dr. Ramesh Kumar",
+    "doctor_note": ""
+  },
+  {
+    "id": "c612ac61",
+    "infant_id": "88881",
+    "age": "8",
+    "date": "2026-04-13",
+    "time": "00:43",
+    "cp_type": "CP Risk Detected (Confidence: 65.5%)",
+    "risk_level": "High",
+    "risk_score": 65.5,
+    "features": [
+      137.56666692097983,
+      143.75999959309897,
+      145.6866709391276,
+      162.66666666666666,
+      18.65666675567627,
+      3.040000001589457,
+      0.0,
+      8.15333350499471,
+      16.979999860127766
+    ],
+    "images_analyzed": 1,
+    "xai_reasons": [
+      {
+        "icon": "\ud83d\udfe2",
+        "text": "Arm angles balanced (L:137.6\u00b0 vs R:143.8\u00b0, diff:6.2\u00b0).",
+        "severity": "good"
+      },
+      {
+        "icon": "\ud83d\udfe2",
+        "text": "Leg angles within normal range (diff:17.0\u00b0).",
+        "severity": "good"
+      },
+      {
+        "icon": "\ud83d\udfe2",
+        "text": "Head tilt normal (18.7\u00b0).",
+        "severity": "good"
+      },
+      {
+        "icon": "\ud83d\udfe2",
+        "text": "Torso aligned normally (3.0\u00b0).",
+        "severity": "good"
+      }
+    ],
+    "ml_models": {
+      "Random Forest": {
+        "label": "CP_Risk",
+        "conf": 65.5,
+        "probability_cp": 65.5,
+        "probability_normal": 34.5,
+        "accuracy": 97.42,
+        "precision": 98.14,
+        "recall": 95.97,
+        "f1": 97.04
+      },
+      "QDA": {
+        "label": "CP_Risk",
+        "conf": 100.0,
+        "probability_cp": 100.0,
+        "probability_normal": 0.0,
+        "accuracy": 94.47,
+        "precision": 98.24,
+        "recall": 89.03,
+        "f1": 93.41
+      },
+      "best_model": "Random Forest",
+      "consensus": "CP_Risk",
+      "LSTM": {
+        "label": "Normal",
+        "conf": 68.0,
+        "probability_cp": 32.0,
+        "probability_normal": 68.0,
+        "accuracy": 91.8,
+        "precision": 92.5,
+        "recall": 90.3,
+        "f1": 91.4
+      }
+    },
+    "doctor": "Dr. Ramesh Kumar",
+    "doctor_note": ""
+  },
+  {
+    "id": "63dbbccc",
+    "infant_id": "23454",
+    "age": "10",
+    "date": "2026-04-13",
+    "time": "00:42",
+    "cp_type": "Spastic CP (Diplegia) (Confidence: 98.0%)",
+    "risk_level": "High",
+    "risk_score": 98.0,
+    "features": [
+      134.97333780924478,
+      126.73000081380208,
+      85.47333399454753,
+      160.7066650390625,
+      45.0,
+      10.190000216166178,
+      0.0,
+      15.183333237965902,
+      76.71333273251851
+    ],
+    "images_analyzed": 1,
+    "xai_reasons": [
+      {
+        "icon": "\ud83d\udfe1",
+        "text": "Mild arm asymmetry (diff:8.2\u00b0). Monitor closely.",
+        "severity": "warn"
+      },
+      {
+        "icon": "\ud83d\udd34",
+        "text": "Significant leg asymmetry (L:85.5\u00b0 vs R:160.7\u00b0, diff:75.2\u00b0). Possible diplegia indicator.",
+        "severity": "bad"
+      },
+      {
+        "icon": "\ud83d\udfe2",
+        "text": "Head tilt normal (45.0\u00b0).",
+        "severity": "good"
+      },
+      {
+        "icon": "\ud83d\udfe1",
+        "text": "Mild torso tilt (10.2\u00b0).",
+        "severity": "warn"
+      }
+    ],
+    "ml_models": {
+      "Random Forest": {
+        "label": "CP_Risk",
+        "conf": 98.0,
+        "probability_cp": 98.0,
+        "probability_normal": 2.0,
+        "accuracy": 97.42,
+        "precision": 98.14,
+        "recall": 95.97,
+        "f1": 97.04
+      },
+      "QDA": {
+        "label": "CP_Risk",
+        "conf": 100.0,
+        "probability_cp": 100.0,
+        "probability_normal": 0.0,
+        "accuracy": 94.47,
+        "precision": 98.24,
+        "recall": 89.03,
+        "f1": 93.41
+      },
+      "best_model": "Random Forest",
+      "consensus": "CP_Risk",
+      "LSTM": {
+        "label": "CP_Risk",
+        "conf": 100.0,
+        "probability_cp": 100.0,
+        "probability_normal": 0.0,
+        "accuracy": 91.8,
+        "precision": 92.5,
+        "recall": 90.3,
+        "f1": 91.4
+      }
+    },
+    "doctor": "Dr. Ramesh Kumar",
+    "doctor_note": ""
+  }
+]

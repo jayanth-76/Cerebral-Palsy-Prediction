@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CP-Detect AI | Upload</title>
+<link rel="stylesheet" href="/static/css/main.css">
+<style>
+.upload-zone{border:2px dashed var(--border);border-radius:14px;padding:44px 24px;text-align:center;cursor:pointer;transition:all 0.2s;background:var(--surface2);position:relative;overflow:hidden;}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--primary);background:var(--primary-glow);}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.preview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:9px;margin-top:14px;}
+.preview-item{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;border:1px solid var(--border2);}
+.preview-item img{width:100%;height:100%;object-fit:cover;}
+.preview-item .rmv{position:absolute;top:3px;right:3px;background:rgba(0,0,0,0.7);border:none;color:#fff;width:18px;height:18px;border-radius:50%;cursor:pointer;font-size:10px;display:flex;align-items:center;justify-content:center;}
+.loading-overlay{display:none;position:fixed;inset:0;z-index:9999;background:rgba(250,243,224,0.95);flex-direction:column;align-items:center;justify-content:center;}
+.loading-overlay.show{display:flex;}
+.load-icon{font-size:64px;animation:pulse 1s infinite;margin-bottom:20px;}
+.load-title{font-family:var(--font-display);font-size:28px;font-weight:700;color:var(--primary);margin-bottom:6px;}
+.load-sub{color:var(--text-sub);font-size:14px;margin-bottom:28px;}
+.prog-bar{width:300px;height:5px;background:var(--surface3);border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;background:var(--primary);border-radius:3px;animation:progFill 3.5s ease forwards;}
+@keyframes progFill{0%{width:0}70%{width:80%}95%{width:92%}100%{width:92%}}
+.prog-steps{display:flex;flex-direction:column;gap:7px;margin-top:20px;text-align:left;width:300px;}
+.ps{font-size:12px;color:var(--text-dim);display:flex;align-items:center;gap:8px;}
+.ps.done{color:var(--green);}
+.ps.active{color:var(--primary);}
+</style>
+</head>
+<body>
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="load-icon">🧠</div>
+  <div class="load-title">Analysing Infant Posture</div>
+  <div class="load-sub">Running Random Forest + Pose Estimation models...</div>
+  <div class="prog-bar"><div class="prog-fill"></div></div>
+  <div class="prog-steps">
+    <div class="ps done" id="s1">✓ Image preprocessed</div>
+    <div class="ps active" id="s2">⟳ YOLOv8 Pose — detecting keypoints...</div>
+    <div class="ps" id="s3">◌ BlazePose + AlphaPose running...</div>
+    <div class="ps" id="s4">◌ Extracting 9 biomechanical features...</div>
+    <div class="ps" id="s5">◌ Random Forest classifier predicting...</div>
+    <div class="ps" id="s6">◌ Generating clinical report...</div>
+  </div>
+</div>
+<div class="app-layout">
+  {% set active='upload' %}
+  {% include '_nav.html' %}
+  <div class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+        <div class="topbar-title">Upload <span>& Analyse</span></div>
+      </div>
+    </div>
+    <div class="page-body fade-in">
+      <div class="grid-2">
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-title" style="margin-bottom:18px;"><span>👶</span> Patient Information</div>
+            <form id="uploadForm" action="/upload" method="POST" enctype="multipart/form-data" onsubmit="showLoading()">
+              <div class="form-group">
+                <label class="form-label">Infant ID *</label>
+                <input class="form-input" type="text" name="infant_id" placeholder="e.g. INF-2024-001" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Age (months) *</label>
+                <input class="form-input" type="number" name="age" placeholder="e.g. 6" min="0" max="36" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Upload Image(s) — Up to 5 images for better accuracy</label>
+                <div class="upload-zone" id="uz">
+                  <div style="font-size:44px;margin-bottom:12px;">📸</div>
+                  <div style="font-family:var(--font-display);font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px;">Drop images here or click to browse</div>
+                  <div style="font-size:12px;color:var(--text-dim);">JPG · PNG · WEBP · Max 16MB</div>
+                  <input type="file" name="images" id="fi" multiple accept="image/*" onchange="preview(this)">
+                </div>
+                <div class="preview-grid" id="pg"></div>
+              </div>
+              <button class="btn btn-primary btn-lg" type="submit" style="width:100%;justify-content:center;">🔬 Run AI Analysis</button>
+            </form>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-title" style="margin-bottom:14px;"><span>🤖</span> AI Models Used</div>
+            {% for name,acc,col,desc in [('Random Forest (Primary)','97.4%','var(--primary)','Primary classifier — 20,000 training samples'),('QDA Classifier','94.5%','var(--green)','Quadratic Discriminant Analysis backup'),('LDA Classifier','86.5%','var(--yellow)','Linear Discriminant Analysis backup')] %}
+            <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--surface2);border-radius:9px;margin-bottom:8px;">
+              <div style="flex:1;"><div style="font-weight:600;font-size:13px;color:var(--text);">{{ name }}</div><div style="font-size:11px;color:var(--text-dim);">{{ desc }}</div></div>
+              <div style="font-family:var(--font-display);font-weight:700;font-size:16px;color:{{ col }};">{{ acc }}</div>
+            </div>
+            {% endfor %}
+          </div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-title" style="margin-bottom:12px;"><span>📋</span> Image Guidelines</div>
+            {% for tip in ['Full body visible in frame','Good lighting, clear image','Plain background preferred','Infant in natural supine position','Min. resolution: 480×480px','Upload 3–5 images for best results'] %}
+            <div style="display:flex;gap:9px;margin-bottom:9px;font-size:13px;color:var(--text-sub);">
+              <span style="color:var(--primary);flex-shrink:0;font-weight:700;">✓</span>{{ tip }}
+            </div>
+            {% endfor %}
+          </div>
+          <div style="padding:13px 16px;background:var(--yellow-bg);border:1px solid var(--yellow-border);border-radius:10px;font-size:12px;color:var(--text-sub);">
+            ⚠ <strong style="color:var(--yellow);">Disclaimer:</strong> This system is an early screening tool only. All results must be verified by a qualified Pediatric Neurologist before any clinical decisions.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const uz=document.getElementById('uz');
+uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('drag');});
+uz.addEventListener('dragleave',()=>uz.classList.remove('drag'));
+uz.addEventListener('drop',e=>{e.preventDefault();uz.classList.remove('drag');document.getElementById('fi').files=e.dataTransfer.files;preview(document.getElementById('fi'));});
+function preview(inp){
+  const pg=document.getElementById('pg'); pg.innerHTML='';
+  Array.from(inp.files).forEach(f=>{const r=new FileReader();r.onload=e=>{pg.innerHTML+=`<div class="preview-item"><img src="${e.target.result}"><button class="rmv" onclick="this.parentNode.remove()">×</button></div>`;};r.readAsDataURL(f);});
+}
+function showLoading(){
+  document.getElementById('loadingOverlay').classList.add('show');
+  const steps=[['s3','⟳ BlazePose + AlphaPose running...'],['s4','⟳ Extracting 9 biomechanical features...'],['s5','⟳ Random Forest classifier predicting...'],['s6','⟳ Generating clinical report...']];
+  steps.forEach(([id,txt],i)=>{setTimeout(()=>{
+    if(i>0){const prev=document.getElementById(steps[i-1][0]);prev.className='ps done';prev.textContent='✓ '+steps[i-1][1].replace('⟳ ','');}
+    const el=document.getElementById(id);el.className='ps active';el.textContent=txt;
+  },(i+1)*900);});
+}
+</script>
+</body></html>

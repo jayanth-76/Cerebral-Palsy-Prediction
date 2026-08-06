@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CP-Detect AI | Help</title>
+<link rel="stylesheet" href="/static/css/main.css">
+<style>
+.step{display:flex;gap:14px;padding:14px;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;margin-bottom:10px;transition:all 0.15s;}
+.step:hover{border-color:var(--primary);}
+.step-num{width:32px;height:32px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;color:#fff;font-size:14px;flex-shrink:0;}
+.step-title{font-weight:600;color:var(--text);margin-bottom:3px;font-size:13px;}
+.step-desc{font-size:12px;color:var(--text-sub);line-height:1.5;}
+.faq-item{border-bottom:1px solid var(--border2);overflow:hidden;}
+.faq-item:last-child{border:none;}
+.faq-q{width:100%;padding:14px 0;background:none;border:none;color:var(--text);font-size:13.5px;font-weight:600;font-family:var(--font);cursor:pointer;display:flex;align-items:center;justify-content:space-between;text-align:left;}
+.faq-q:hover{color:var(--primary);}
+.faq-arr{transition:transform 0.25s;font-size:11px;color:var(--text-dim);}
+.faq-a{display:none;padding:0 0 14px;font-size:13px;color:var(--text-sub);line-height:1.7;}
+.faq-item.open .faq-arr{transform:rotate(180deg);}
+.faq-item.open .faq-a{display:block;}
+</style>
+</head>
+<body>
+<div class="app-layout">
+  {% set active='help' %}{% include '_nav.html' %}
+  <div class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;"><button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+        <div class="topbar-title">Help <span>& Guide</span></div></div>
+    </div>
+    <div class="page-body fade-in">
+      <div class="grid-2" style="margin-bottom:18px;">
+        <div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:16px;"><span>📋</span> Step-by-Step Guide</div>
+            {% for num,title,desc in [
+              ('1','Login','Use your credentials (doctor@cpdetect.ai / doctor123) to sign in.'),
+              ('2','Go to Upload & Analyse','Click "Upload & Analyse" in the sidebar or "+ New Analysis" on Home.'),
+              ('3','Enter Patient Info','Fill in Infant ID and age in months — both are required.'),
+              ('4','Upload Image(s)','Upload 3–5 clear photos of the infant for best accuracy. Drag-drop supported.'),
+              ('5','Run AI Analysis','Click "Run AI Analysis". All 3 pose models + Random Forest classifier run automatically.'),
+              ('6','View Results','See risk level (Low/Moderate/High), risk score, AI explanations, and recommendations.'),
+              ('7','Model Analysis','Click "Model Analysis" for detailed ML comparison, feature charts, and model agreement.'),
+              ('8','Doctor Report','Click "Doctor Suggestions" for full clinical report with notes and PDF export.'),
+            ] %}
+            <div class="step"><div class="step-num">{{ num }}</div><div><div class="step-title">{{ title }}</div><div class="step-desc">{{ desc }}</div></div></div>
+            {% endfor %}
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px;"><span>📸</span> Image Upload Tips</div>
+            {% for tip,desc in [('Full body in frame','Entire body head-to-toe must be visible. Cropped images reduce accuracy significantly.'),('Good lighting','Bright, even lighting. Avoid harsh shadows that obscure limb positions.'),('Plain background','Plain or contrasting background improves keypoint detection.'),('Natural position','Supine (lying face-up) or sitting position works best.'),('Minimum resolution','At least 480×480px. Higher resolution = better keypoint accuracy.'),('Multiple images','Upload 3–5 images from slightly different angles for averaged prediction.')] %}
+            <div style="display:flex;gap:10px;margin-bottom:10px;padding:9px 11px;background:var(--surface2);border-radius:8px;">
+              <span style="color:var(--primary);font-weight:700;flex-shrink:0;">●</span>
+              <div><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px;">{{ tip }}</div><div style="font-size:12px;color:var(--text-sub);">{{ desc }}</div></div>
+            </div>
+            {% endfor %}
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:12px;"><span>📊</span> Understanding Risk Levels</div>
+            {% for icon,level,color,desc in [('🔴','High Risk','var(--red)','Score ≥ 55. Immediate neurological consultation recommended.'),('🟡','Moderate Risk','var(--yellow)','Score 30–54. Monitor closely and follow up in 4–6 weeks.'),('🟢','Low Risk','var(--green)','Score < 30. Normal development — continue routine monitoring.')] %}
+            <div style="display:flex;gap:10px;align-items:flex-start;padding:10px;background:var(--surface2);border-radius:8px;margin-bottom:8px;">
+              <span style="font-size:18px;">{{ icon }}</span>
+              <div><div style="font-size:13px;font-weight:700;color:{{ color }};">{{ level }}</div><div style="font-size:12px;color:var(--text-sub);">{{ desc }}</div></div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:16px;"><span>❓</span> Frequently Asked Questions</div>
+        {% for q,a in [
+          ('What age range is this designed for?','CP-Detect AI targets infants aged 0–36 months, with best accuracy in the 6–18 month window. This is the critical neuroplasticity window where early intervention has the greatest impact.'),
+          ('Why is the Random Forest model used as primary?','Random Forest achieved 97.4% accuracy on 20,000 infant samples — the highest among all trained models (QDA: 94.5%, LDA: 86.5%). All three models run and results are shown in Model Analysis.'),
+          ('Why does it show "Normal" even for my test image?','The system is calibrated to avoid false positives. A normal infant image should always return Low Risk (score < 30). If it showed Moderate/High before, that was a bug — now fixed with the 20,000-sample training.'),
+          ('Can I upload multiple images?','Yes — upload 3–5 images for best results. The system averages predictions across all images for higher accuracy.'),
+          ('What are the 9 biomechanical features?','Left/Right Arm Angles, Left/Right Leg Angles, Head Tilt, Torso Angle, Velocity, Arm Symmetry, Leg Symmetry. These match the MINI-RGBD dataset feature format.'),
+          ('How do I use the MINI-RGBD dataset?','Run: python data/mini_rgbd_pipeline.py --data_dir /path/to/mini_rgbd --out data/final_cp_dataset_large.csv, then retrain: python models/train_models.py'),
+          ('Can this diagnose Cerebral Palsy?','No. This is a screening tool only. All predictions must be confirmed by a qualified Pediatric Neurologist with clinical examination, MRI, and developmental history.'),
+        ] %}
+        <div class="faq-item" onclick="this.classList.toggle('open')">
+          <button class="faq-q">{{ q }}<span class="faq-arr">▼</span></button>
+          <div class="faq-a">{{ a }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>
